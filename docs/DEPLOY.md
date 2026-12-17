@@ -44,7 +44,7 @@ Without Supabase it runs in **demo mode**: guest only, and data stays on the pho
 
 ## 2. AI key (Groq free by default, OpenAI optional)
 1. **Groq (main, free):** at https://console.groq.com/keys create a key and copy it into `GROQ_API_KEY`.
-   - Chat uses `openai/gpt-oss-120b`, then `llama-3.3-70b-versatile`, then `openai/gpt-oss-20b`; speech-to-text uses `whisper-large-v3`, then `whisper-large-v3-turbo`.
+   - Chat uses `openai/gpt-oss-120b`, then `openai/gpt-oss-20b` (Llama 3.3 70B is no longer on the free tier); speech-to-text uses `whisper-large-v3`, then `whisper-large-v3-turbo`.
    - The free tier has daily request limits per model. When they run out, the next model, then OpenAI (if set), then the built-in template text is used.
 2. **OpenAI (optional, paid backup):** at https://platform.openai.com/api-keys create a key and copy it into `OPENAI_API_KEY`. Set a monthly budget limit under **Settings → Limits**.
 3. **Switching the main AI:** set `AI_PROVIDER_ORDER=openai,groq` to make OpenAI first (better Urdu, no daily limits). No code change is needed.

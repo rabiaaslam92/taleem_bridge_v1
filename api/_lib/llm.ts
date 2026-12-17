@@ -26,7 +26,7 @@ function providers(): Provider[] {
       name: 'groq',
       base: 'https://api.groq.com/openai/v1',
       key: process.env.GROQ_API_KEY,
-      chat: list(process.env.GROQ_CHAT_MODELS, 'openai/gpt-oss-120b,llama-3.3-70b-versatile,openai/gpt-oss-20b'),
+      chat: list(process.env.GROQ_CHAT_MODELS, 'openai/gpt-oss-120b,openai/gpt-oss-20b'),
       stt: list(process.env.GROQ_STT_MODELS, 'whisper-large-v3,whisper-large-v3-turbo'),
     } : null,
   };
