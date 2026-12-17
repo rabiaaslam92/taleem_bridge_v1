@@ -1,0 +1,82 @@
+/* Offline / no-AI fallbacks:
+ *  - matchFaq: keyword match of a question against approved FAQ
+ *  - extractLocal: very small rule-based extractor from Urdu speech/text to intake fields
+ * Used when Groq is unavailable (rate limit, no key, offline) so the app keeps working. */
+import { DISTRICTS } from '../../data/areas.js';
+import type { FaqItem } from '../../data/faq.js';
+import { toWesternDigits } from './safety.js';
+import type { Barrier, IntakeAnswers } from './types.js';
+
+const STOP = new Set(['کیا', 'ہے', 'میں', 'کی', 'کا', 'کے', 'کو', 'سے', 'اور', 'ہیں', 'یہ', 'وہ', 'تو', 'بھی', 'ہوں', 'کر', 'کیسے', 'کون', 'کب', 'مجھے', 'میری', 'میرا', 'اپنے', 'پر', 'نہیں', 'ہو', 'گی', 'گا', 'سکتی', 'سکتا', 'چاہیے']);
+
+const tokens = (s: string) =>
+  s.replace(/[؟?!،,.۔"'()]/g, ' ').split(/\s+/).map((t) => t.trim()).filter((t) => t.length > 1 && !STOP.has(t));
+
+export function matchFaq(question: string, faq: FaqItem[]): FaqItem | null {
+  const q = tokens(question.toLowerCase());
+  if (!q.length) return null;
+  let best: { f: FaqItem; s: number } | null = null;
+  for (const f of faq) {
+    const hay = `${f.q_ur} ${f.tags.join(' ')}`.toLowerCase();
+    const tagHit = f.tags.some((t) => question.toLowerCase().includes(t.toLowerCase())) ? 2 : 0;
+    const s = q.filter((t) => hay.includes(t)).length + tagHit;
+    if (!best || s > best.s) best = { f, s };
+  }
+  return best && best.s >= 2 ? best.f : null;
+}
+
+const has = (t: string, words: string[]) => words.some((w) => t.includes(w));
+
+export function extractLocal(raw: string): IntakeAnswers {
+  const t = toWesternDigits(raw.toLowerCase());
+  const a: IntakeAnswers = {};
+
+  // grade
+  if (has(t, ['کبھی اسکول نہیں', 'اسکول نہیں گئی', 'سکول نہیں گئی', 'ان پڑھ', 'نہیں پڑھی', 'کبھی نہیں پڑھا'])) a.last_grade = 'none';
+  else if (has(t, ['انٹر', 'ایف اے', 'ایف ایس سی', 'بی اے', 'گریجویشن'])) a.last_grade = 'inter';
+  else if (has(t, ['میٹرک پاس', 'دسویں', '10 جماعت', 'دس جماعت', 'میٹرک کی ہے', 'میٹرک کیا'])) a.last_grade = 'matric';
+  else if (has(t, ['آٹھ جماعت', 'آٹھ کلاس', 'اٹھویں', 'آٹھویں', '8 جماعت', '8 کلاس', 'مڈل', 'نویں', '9 جماعت', 'نو جماعت'])) a.last_grade = 'middle';
+  else if (has(t, ['پانچ جماعت', 'پانچ کلاس', 'پانچویں', '5 جماعت', '5 کلاس', 'پرائمری', 'چھٹی', 'ساتویں', 'چھ جماعت', 'سات جماعت', '6 جماعت', '7 جماعت'])) a.last_grade = 'primary';
+  else if (has(t, ['پہلی', 'دوسری', 'تیسری', 'چوتھی', 'دو جماعت', 'تین جماعت', 'چار جماعت', '2 جماعت', '3 جماعت', '4 جماعت'])) a.last_grade = 'some_primary';
+
+  if (has(t, ['سرٹیفکیٹ ہے', 'رزلٹ کارڈ ہے', 'سند ہے', 'سرٹیفیکیٹ ہے'])) a.evidence = 'yes';
+  else if (has(t, ['سرٹیفکیٹ نہیں', 'کوئی ثبوت نہیں', 'سند نہیں', 'رزلٹ کارڈ نہیں'])) a.evidence = 'no';
+
+  if (has(t, ['پڑھ نہیں سکتی', 'پڑھنا نہیں آتا', 'لکھنا نہیں آتا', 'مشکل ہوتی'])) a.reading = 'low';
+  else if (has(t, ['تھوڑا پڑھ', 'تھوڑا بہت', 'کچھ کچھ'])) a.reading = 'some';
+  else if (has(t, ['آسانی سے پڑھ', 'اچھا پڑھ', 'روانی'])) a.reading = 'good';
+
+  // goal (order matters)
+  if (has(t, ['نوکری', 'کمائی', 'کمانا', 'روزگار', 'پیسے کمانا'])) a.goal = 'job';
+  else if (has(t, ['سلائی', 'کڑھائی', 'بیوٹی', 'پارلر', 'کمپیوٹر', 'ہنر', 'کورس'])) a.goal = 'skill';
+  else if (has(t, ['میٹرک کرنا', 'میٹرک کر', 'میٹرک کا امتحان'])) a.goal = 'matric';
+  else if (has(t, ['بچوں کو پڑھا', 'بچوں کی پڑھائی', 'بچوں کا ہوم ورک'])) a.goal = 'help_children';
+  else if (has(t, ['انٹر کرنا', 'کالج', 'آگے پڑھنا', 'یونیورسٹی'])) a.goal = 'further';
+  else if (has(t, ['پڑھنا لکھنا سیکھ', 'پڑھنا سیکھ', 'لکھنا سیکھ'])) a.goal = 'literacy';
+
+  const barriers: Barrier[] = [];
+  if (has(t, ['فیس', 'پیسے نہیں', 'خرچ', 'غریب', 'مہنگا'])) barriers.push('cost');
+  if (has(t, ['بچے چھوٹے', 'بچوں کو کون', 'بچوں کی دیکھ', 'بچے ہیں'])) barriers.push('childcare');
+  if (has(t, ['کرایہ', 'دور ہے', 'سواری', 'ٹرانسپورٹ'])) barriers.push('transport');
+  if (has(t, ['ڈر', 'حفاظت', 'محفوظ نہیں'])) barriers.push('safety');
+  if (has(t, ['اجازت', 'شوہر نہیں مان', 'گھر والے نہیں', 'سسرال'])) barriers.push('permission');
+  if (has(t, ['وقت نہیں', 'وقت کم', 'مصروف'])) barriers.push('time');
+  if (barriers.length) a.barriers = barriers;
+
+  if (has(t, ['گھر سے باہر نہیں', 'باہر نہیں جا سکتی', 'گھر پر ہی'])) a.travel = 'home';
+  else if (has(t, ['پیدل'])) a.travel = 'walk';
+  else if (has(t, ['رکشہ', 'چنگچی'])) a.travel = 'rickshaw';
+  else if (has(t, ['بس سے', 'بس میں', 'ویگن'])) a.travel = 'bus';
+
+  // hours: "روزانہ 1 گھنٹہ" -> weekly
+  const daily = t.match(/(روزانہ|روز|ہر دن)[^\d]{0,12}(\d+)\s*گھنٹ/);
+  const weekly = t.match(/(\d+)\s*گھنٹ[^\d]{0,10}ہفت/);
+  const hours = daily ? Number(daily[2]) * 7 : weekly ? Number(weekly[1]) : null;
+  if (hours !== null) a.study_time = hours < 3 ? 'lt3' : hours <= 6 ? '3to6' : hours <= 10 ? '6to10' : 'gt10';
+  else if (has(t, ['آدھا گھنٹہ', 'تھوڑا وقت'])) a.study_time = '3to6';
+
+  const d = DISTRICTS.find((x) => t.includes(x.ur.split(' ')[0]));
+  if (d) { a.district = d.key; a.province = d.province; }
+
+  return a;
+}
