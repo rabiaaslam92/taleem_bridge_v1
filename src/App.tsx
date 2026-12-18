@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router-dom';
+import { CrashForDemo, ErrorScreen, RouteError } from './components/ErrorScreen';
 import { HelpContent } from './components/HelpSheet';
 import { LearnerLayout } from './components/Layout';
 import { PageTitle, Spinner, ToastHost } from './components/ui';
@@ -57,6 +58,7 @@ const S = (el: ReactNode) => <Suspense fallback={<Spinner />}>{el}</Suspense>;
 const router = createBrowserRouter([
   {
     element: <LearnerLayout />,
+    errorElement: <RouteError />,
     children: [
       { path: '/', element: <Welcome /> },
       { path: '/consent', element: <Consent /> },
@@ -78,12 +80,14 @@ const router = createBrowserRouter([
       { path: '/privacy', element: <Privacy /> },
       { path: '/login', element: <Login /> },
       { path: '/register', element: <Register /> },
+      { path: '/error-demo', element: <CrashForDemo /> },
       { path: '/help', element: <div className="space-y-3"><PageTitle>🤝 مدد لیں</PageTitle><HelpContent /></div> },
     ],
   },
-  { path: '/staff/login', element: S(<StaffLogin />) },
+  { path: '/staff/login', element: S(<StaffLogin />), errorElement: <RouteError /> },
   {
     element: S(<Guard><StaffLayout><Outlet /></StaffLayout></Guard>),
+    errorElement: <RouteError />,
     children: [
       { path: '/f', element: S(<FacHome />) },
       { path: '/f/new', element: S(<FacNewLearner />) },
@@ -93,6 +97,7 @@ const router = createBrowserRouter([
   },
   {
     element: S(<Guard admin><StaffLayout><Outlet /></StaffLayout></Guard>),
+    errorElement: <RouteError />,
     children: [
       { path: '/admin', element: S(<AdminDashboard />) },
       { path: '/admin/centres', element: S(<AdminCentres />) },
@@ -106,7 +111,7 @@ const router = createBrowserRouter([
       { path: '/admin/reports', element: S(<AdminReports />) },
     ],
   },
-  { path: '*', element: <Navigate to="/" replace /> },
+  { path: '*', element: <ErrorScreen kind="notfound" />, errorElement: <RouteError /> },
 ]);
 
 export default function App() {
