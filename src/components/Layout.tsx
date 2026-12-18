@@ -1,4 +1,4 @@
-import { AArrowDown, AArrowUp, CalendarDays, Headphones, HeartHandshake, Home, LogIn, LogOut, MapPin, Menu, Route, ShieldCheck, Undo2, WifiOff } from 'lucide-react';
+import { AArrowDown, AArrowUp, CalendarDays, Headphones, HeartHandshake, Home, LogIn, LogOut, MapPin, Menu, Route, Search, ShieldCheck, Undo2, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useSync } from '../lib/sync';
@@ -6,6 +6,7 @@ import { useApp } from '../store/app';
 import { useAuth } from '../store/auth';
 import { HelpSheet, openHelp } from './HelpSheet';
 import { Logo } from './Logo';
+import { SearchSheet } from './SearchSheet';
 import { cx, Sheet } from './ui';
 
 function useOnline() {
@@ -37,6 +38,7 @@ function Header() {
   const { role, signOut } = useAuth();
   const nav = useNavigate();
   const [menu, setMenu] = useState(false);
+  const [search, setSearch] = useState(false);
   const home = pathway || mode !== 'guest' ? '/home' : '/';
 
   const logout = async () => {
@@ -47,20 +49,24 @@ function Header() {
   };
 
   return (
-    <header className="no-print sticky top-0 z-30 mb-3 border-b border-black/5 bg-white/95 backdrop-blur">
-     <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2">
+    <header className="no-print sticky top-0 z-30 mb-6 border-t-[6px] border-b-4 border-t-brand-700 border-b-brand-600 bg-white/95 shadow-sm backdrop-blur">
+     <div className="mx-auto flex max-w-5xl items-center justify-between gap-1 px-2 py-2 min-[420px]:gap-2 min-[420px]:px-4">
       <Link to={home} aria-label="ہوم">
         <Logo size="sm" />
       </Link>
       <div className="flex items-center gap-1">
-        <button onClick={openHelp} className="flex min-h-11 items-center gap-1 rounded-2xl border border-brand-200 bg-brand-50 px-3 text-brand-900">
+        <button onClick={() => setSearch(true)} aria-label="تلاش کریں" className="flex min-h-11 items-center gap-1 rounded-2xl border border-brand-200 bg-white px-2.5 text-brand-900 min-[420px]:px-3">
+          <Search className="size-5" /> <span className="hidden min-[420px]:inline">تلاش</span>
+        </button>
+        <button onClick={openHelp} className="flex min-h-11 items-center gap-1 rounded-2xl border border-brand-200 bg-brand-50 px-2.5 text-brand-900 min-[420px]:px-3">
           <Headphones className="size-5" /> مدد
         </button>
-        <button aria-label="مینو" onClick={() => setMenu(true)} className="grid size-11 place-items-center rounded-full hover:bg-black/5">
+        <button aria-label="مینو" onClick={() => setMenu(true)} className="grid size-10 place-items-center rounded-full hover:bg-black/5 min-[420px]:size-11">
           <Menu className="size-6" />
         </button>
       </div>
      </div>
+      <SearchSheet open={search} onClose={() => setSearch(false)} />
       <Sheet open={menu} onClose={() => setMenu(false)} title="مینو">
         <div className="mb-3 flex items-center justify-between rounded-2xl bg-white px-4 py-1">
           <span>لکھائی کا سائز</span>

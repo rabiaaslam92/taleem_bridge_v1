@@ -1,6 +1,6 @@
 import { BookCheck, Hand, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { HelpContent, openHelp } from '../../components/HelpSheet';
 import { MicButton } from '../../components/MicButton';
 import { SpeakButton } from '../../components/SpeakButton';
@@ -39,6 +39,15 @@ export default function Ask() {
   const aiOk = consent?.ai_processing !== false;
 
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs]);
+
+  // /ask?q=… (from search): ask that question once
+  const [params, setParams] = useSearchParams();
+  const asked = useRef(false);
+  useEffect(() => {
+    const pre = params.get('q');
+    if (pre && !asked.current) { asked.current = true; setParams({}, { replace: true }); void send(pre); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const update = (i: number, m: Partial<Msg>) => setMsgs((all) => all.map((x, j) => (j === i ? { ...x, ...m } : x)));
 

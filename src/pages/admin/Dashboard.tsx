@@ -43,7 +43,7 @@ function Daily({ days, counts }: { days: string[]; counts: number[] }) {
   const max = Math.max(1, ...counts);
   return (
     <div>
-      <div className="ltr flex h-32 items-end gap-[2px]" role="img" aria-label="روزانہ گنتی">
+      <div className="flex h-32 items-end gap-[2px] [direction:ltr]" role="img" aria-label="روزانہ گنتی">
         {counts.map((c, i) => (
           <div key={days[i]} className="group relative flex h-full flex-1 items-end hover:bg-brand-50">
             <div className="w-full rounded-t-[4px] bg-brand-600" style={{ height: `${(c / max) * 100}%`, minHeight: c ? 2 : 0 }} />
@@ -53,7 +53,7 @@ function Daily({ days, counts }: { days: string[]; counts: number[] }) {
           </div>
         ))}
       </div>
-      <div className="ltr flex justify-between text-xs text-ink/50"><span>{days[0]?.slice(5)}</span><span>{days[days.length - 1]?.slice(5)}</span></div>
+      <div className="flex justify-between text-xs text-ink/50 [direction:ltr]"><span>{days[0]?.slice(5)}</span><span>{days[days.length - 1]?.slice(5)}</span></div>
     </div>
   );
 }

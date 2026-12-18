@@ -1,7 +1,7 @@
 import { MapPin, Search, Sparkles, Video } from 'lucide-react';
 import { More, Screen } from '../../components/Screen';
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AreaPicker } from '../../components/AreaPicker';
 import { CentreCard } from '../../components/CentreCard';
 import { MicButton } from '../../components/MicButton';
@@ -26,8 +26,14 @@ export default function Centres() {
   const [ai, setAi] = useState<{ id: string; why_ur: string }[] | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [limit, setLimit] = useState(5);
-  const district = answers.district;
-  const province = answers.province ?? districtByKey(district)?.province;
+  const [params] = useSearchParams();
+  // ?d=lahore (from search) shows that district without changing the learner's own answers
+  const [override, setOverride] = useState<string | null>(params.get('d'));
+  useEffect(() => { setOverride(params.get('d')); }, [params]);
+  const firstDistrict = useRef(answers.district);
+  useEffect(() => { if (answers.district !== firstDistrict.current) setOverride(null); }, [answers.district]);
+  const district = override || answers.district;
+  const province = override ? districtByKey(district)?.province : (answers.province ?? districtByKey(district)?.province);
 
   useEffect(() => { logEvent('directory_viewed', { district: district ?? null }); }, [district]);
 

@@ -40,8 +40,8 @@ export function LogoMark({ className = 'size-10', title }: { className?: string;
 
 /** Mark + "TaleemBridge" wordmark. `tagline` adds "Awareness • Access • Action" (welcome screen only). */
 export function Logo({ size = 'md', tagline = false }: { size?: 'sm' | 'md' | 'lg'; tagline?: boolean }) {
-  const mark = size === 'lg' ? 'h-16 w-[4.6rem]' : size === 'md' ? 'h-11 w-13' : 'h-9 w-10';
-  const word = size === 'lg' ? 'text-[1.7rem]' : size === 'md' ? 'text-[1.35rem]' : 'text-[1.15rem]';
+  const mark = size === 'lg' ? 'h-16 w-[4.6rem]' : size === 'md' ? 'h-11 w-13' : 'h-8 w-9 min-[420px]:h-9 min-[420px]:w-10';
+  const word = size === 'lg' ? 'text-[1.7rem]' : size === 'md' ? 'text-[1.35rem]' : 'text-[1rem] min-[420px]:text-[1.15rem]';
   return (
     <span className="inline-flex items-center gap-2" dir="ltr" aria-label="TaleemBridge — تعلیم برج">
       <LogoMark className={mark} />
