@@ -73,23 +73,23 @@ export default function Reports() {
   });
 
   const items: [string, string, () => void][] = [
-    ['referrals', 'ریفرل (کوڈ اور حالت — نام/فون نہیں)', referrals],
-    ['funnel-by-day', 'روزانہ فنل (انٹیک → راستہ → ریفرل)', funnel],
-    ['learners-by-district', 'ضلع وار طالبات کی تعداد', byDistrict],
-    ['pathways', 'تجویز کردہ راستے (بغیر شناخت)', pathways],
-    ['ai-quality', 'AI معیار (انکار، متبادل، نشاندہی)', ai],
-    ['centres', 'مراکز اور تصدیق کی حالت', centres],
+    ['referrals', 'مراکز سے رابطے', referrals],
+    ['funnel-by-day', 'روز کا استعمال', funnel],
+    ['learners-by-district', 'ہر ضلع کی طالبات', byDistrict],
+    ['pathways', 'کون سے راستے بنے', pathways],
+    ['ai-quality', 'AI کی کارکردگی', ai],
+    ['centres', 'مراکز کی فہرست', centres],
   ];
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <PageTitle sub="کسی فائل میں طالبہ کا نام یا فون نمبر شامل نہیں">📄 رپورٹس</PageTitle>
+      <PageTitle sub="ان میں کسی کا نام یا فون نمبر نہیں">رپورٹس</PageTitle>
       <Card>
         <label className="flex items-center gap-2">تاریخ سے: <input type="date" className="ltr rounded-xl border px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
       </Card>
       {items.map(([k, label, fn]) => (
         <Card key={k} className="flex items-center justify-between gap-2">
           <span>{label}</span>
-          <Button size="sm" variant="secondary" loading={busy === k} onClick={fn}>⬇ CSV</Button>
+          <Button size="sm" variant="secondary" loading={busy === k} onClick={fn}>⬇ اتاریں</Button>
         </Card>
       ))}
     </div>

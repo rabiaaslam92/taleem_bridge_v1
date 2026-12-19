@@ -1,10 +1,11 @@
 /* Facilitator: one learner — summary, pathway, plan review/override (logged), referrals, notes, PIN reset. */
-import { CheckCircle2, KeyRound, Phone, Play, Plus, Save, Trash2 } from 'lucide-react';
+import { CheckCircle2, KeyRound, Pencil, Phone, Play, Plus, Save, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { More } from '../../components/Screen';
 import { telHref } from '../../components/phone';
 import { StatusStepper } from '../../components/StatusStepper';
-import { Badge, Button, Card, Empty, Field, fmtDate, inputCls, Ltr, PageTitle, Sheet, Spinner } from '../../components/ui';
+import { Badge, Button, Card, Empty, Field, inputCls, Ltr, PageTitle, Sheet, Spinner } from '../../components/ui';
 import { districtByKey } from '../../data/areas';
 import { api } from '../../lib/api';
 import { STEPS } from '../../lib/intakeSteps';
@@ -32,6 +33,7 @@ export default function FacLearner() {
   const [refs, setRefs] = useState<any[]>([]);
   const [notes, setNotes] = useState<any[]>([]);
   const [note, setNote] = useState('');
+  const [editing, setEditing] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
   const [newPin, setNewPin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -79,7 +81,7 @@ export default function FacLearner() {
     await supabase!.from('plans').update({ content: edit, status: 'overridden', needs_review: false, reviewed_by: me, reviewed_at: new Date().toISOString(), review_note: reason }).eq('id', plan.id);
     await addNote(`پلان میں تبدیلی: ${reason}`, true);
     await supabase!.from('ai_audit_log').insert({ user_id: id, feature: 'human_override', human_override: { by: me, reason, before: plan.content, after: edit } });
-    setBusy(false); setReason(''); toast('تبدیلی محفوظ ہو گئی اور لاگ میں درج ہے', 'ok'); void load();
+    setBusy(false); setReason(''); toast('تبدیلی محفوظ ہو گئی', 'ok'); setEditing(false); void load();
   };
 
   const setQ = (qi: number, fn: (q: PlanQuarter) => PlanQuarter) => edit && setEdit({ ...edit, quarters: edit.quarters.map((q, i) => (i === qi ? fn(q) : q)) });
@@ -111,47 +113,37 @@ export default function FacLearner() {
   return (
     <div className="space-y-4">
       <PageTitle
-        sub={<>{districtByKey(p.district ?? a.district ?? '')?.ur ?? '—'} · رجسٹر: {fmtDate(p.created_at)} {p.phone_last4 && <>· فون <Ltr>…{p.phone_last4}</Ltr></>}</>}
+        sub={<>{districtByKey(p.district ?? a.district ?? '')?.ur ?? '—'}{p.phone_last4 && <> · <Ltr>…{p.phone_last4}</Ltr></>}</>}
         action={plan && <Badge tone={plan.status === 'draft' ? (plan.needs_review ? 'warn' : 'grey') : 'ok'}>{plan.status === 'draft' ? (plan.needs_review ? 'جائزہ باقی' : 'مسودہ') : plan.status === 'reviewed' ? 'منظور شدہ' : 'تبدیل شدہ'}</Badge>}
       >
-        👩 {p.display_name || 'بغیر نام'}
+        {p.display_name || 'بغیر نام'}
       </PageTitle>
 
-      <div className="flex flex-wrap gap-2">
-        <Button size="md" onClick={assisted} icon={<Play className="size-4" />}>طالبہ کے ساتھ ایپ کھولیں (مدد سے)</Button>
-        {p.contact_phone && <a href={telHref(p.contact_phone)} className="inline-flex min-h-12 items-center gap-1 rounded-2xl bg-emerald-600 px-4 text-white"><Phone className="size-4" /> فون (اجازت کے ساتھ) <Ltr>{p.contact_phone}</Ltr></a>}
-        {p.phone_hash && <Button size="md" variant="secondary" onClick={() => setPinOpen(true)} icon={<KeyRound className="size-4" />}>PIN بدلیں</Button>}
-        {role === 'admin' && <Button size="md" variant="ghost" onClick={del} icon={<Trash2 className="size-4" />}>ڈیٹا ختم کریں</Button>}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="space-y-1">
-          <h2 className="text-lg text-brand-900">📋 انٹیک {intake && <span className="text-sm text-ink/50">({intake.source === 'voice_free' ? 'بول کر' : intake.source === 'facilitator' ? 'مدد سے' : 'تصویروں سے'} · {ago(intake.completed_at)})</span>}</h2>
-          {!intake ? <p className="text-ink/60">ابھی انٹیک نہیں ہوا</p> : STEPS.map((s) => (
-            <div key={s.key} className="flex justify-between gap-2 border-b border-black/5 py-1 last:border-0">
-              <span className="text-ink/60">{s.q_ur.split('؟')[0]}</span>
-              <span className="text-left">{answerText(s.key, a) || '—'}</span>
-            </div>
-          ))}
-        </Card>
-
-        <Card className="space-y-2">
-          <h2 className="text-lg text-brand-900">⭐ راستہ (قواعد سے)</h2>
-          {!pw ? <p className="text-ink/60">ابھی راستہ نہیں بنا</p> : (
-            <>
-              <div>{pw.output.recommended.title_ur} — {pw.output.recommended.total_ur}</div>
-              <ol className="list-decimal pr-5">{pw.output.recommended.stages.map((s) => <li key={s.key}>{s.title_ur} ({s.duration_ur}){s.optional ? ' — اختیاری' : ''}</li>)}</ol>
-              {pw.output.confidence === 'low' && <Badge tone="warn">کم یقین: {pw.output.low_confidence_reasons_ur.join('، ')}</Badge>}
-              {pw.ai_explanation && <p className="rounded-xl bg-brand-50 p-2 text-sm">🤖 AI وضاحت: {pw.ai_explanation}</p>}
-              <p className="text-xs text-ink/50">قواعد: <span className="ltr">{pw.output.rule_version}</span></p>
-            </>
-          )}
-        </Card>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button size="md" onClick={assisted} icon={<Play className="size-4" />}>ساتھ بیٹھ کر ایپ کھولیں</Button>
+        {p.contact_phone && <a href={telHref(p.contact_phone)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-brand-200 bg-white px-4 text-brand-900"><Phone className="size-4" /> فون کریں</a>}
       </div>
 
       {plan && edit && (
         <Card className="space-y-3">
-          <h2 className="text-lg text-brand-900">📅 ایک سالہ پلان — جائزہ / تبدیلی</h2>
+          <h2 className="text-lg text-brand-900">📅 اس کا پلان</h2>
+          {!editing ? (
+            <>
+              <p className="rounded-2xl bg-brand-50 p-3">{plan.content.weekly_step_ur}</p>
+              <ol className="space-y-1">
+                {plan.content.quarters.map((q) => {
+                  const n = q.milestones.filter((m) => plan.progress?.[m.id]).length;
+                  return <li key={q.q} className="flex items-center justify-between gap-2"><span><span className="text-sm text-ink/60">{q.months_ur}</span> · {q.title_ur}</span><span className="ltr text-sm text-ink/50">{n}/{q.milestones.length}</span></li>;
+                })}
+              </ol>
+              {plan.review_note && <p className="text-sm text-ink/60">📝 {plan.review_note}</p>}
+              <div className="grid grid-cols-2 gap-2">
+                {plan.status === 'draft' && <Button size="md" loading={busy} onClick={approve} icon={<CheckCircle2 className="size-4" />}>ٹھیک ہے</Button>}
+                <Button size="md" variant="secondary" onClick={() => setEditing(true)} icon={<Pencil className="size-4" />}>بدلیں</Button>
+              </div>
+            </>
+          ) : (
+            <>
           <Field label="اس ہفتے کا قدم">
             <input className={inputCls} value={edit.weekly_step_ur} onChange={(e) => setEdit({ ...edit, weekly_step_ur: e.target.value })} />
           </Field>
@@ -172,19 +164,19 @@ export default function FacLearner() {
               </div>
             ))}
           </div>
-          <Field label="وجہ / نوٹ (تبدیلی کے لیے ضروری — طالبہ کو بھی نظر آئے گا)">
+          <Field label="کیوں بدلا؟ (طالبہ کو بھی نظر آئے گا)">
             <textarea className={`${inputCls} min-h-20`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
           </Field>
-          <div className="flex flex-wrap gap-2">
-            <Button size="md" variant="secondary" loading={busy} onClick={approve} icon={<CheckCircle2 className="size-4" />}>بغیر تبدیلی منظور کریں</Button>
-            <Button size="md" loading={busy} onClick={override} icon={<Save className="size-4" />}>تبدیلی محفوظ کریں</Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button size="md" loading={busy} onClick={override} icon={<Save className="size-4" />}>محفوظ کریں</Button>
+            <Button size="md" variant="ghost" onClick={() => { setEditing(false); setReason(''); setEdit(structuredClone(plan.content)); }}>رہنے دیں</Button>
           </div>
-          {plan.review_note && <p className="text-sm text-ink/60">پچھلا نوٹ: {plan.review_note}</p>}
+            </>
+          )}
         </Card>
       )}
 
-      <Card className="space-y-2">
-        <h2 className="text-lg text-brand-900">🏫 ریفرل</h2>
+      <More title={<>🏫 مراکز سے رابطہ <span className="ltr text-ink/50">{refs.length}</span></>}>
         {refs.length === 0 && <p className="text-ink/60">کوئی ریفرل نہیں</p>}
         {refs.map((r) => (
           <div key={r.id} className="space-y-1 rounded-2xl bg-gray-50 p-3">
@@ -192,10 +184,27 @@ export default function FacLearner() {
             <StatusStepper status={r.status} onChange={(s) => refStatus(r.id, s)} />
           </div>
         ))}
-      </Card>
-
-      <Card className="space-y-2">
-        <h2 className="text-lg text-brand-900">🗒️ نوٹس</h2>
+      </More>
+      <More title="⭐ راستہ">
+          {!pw ? <p className="text-ink/60">ابھی راستہ نہیں بنا</p> : (
+            <>
+              <div>{pw.output.recommended.title_ur} — {pw.output.recommended.total_ur}</div>
+              <ol className="list-decimal pr-5">{pw.output.recommended.stages.map((s) => <li key={s.key}>{s.title_ur} ({s.duration_ur}){s.optional ? ' — اختیاری' : ''}</li>)}</ol>
+              {pw.output.confidence === 'low' && <Badge tone="warn">کم یقین: {pw.output.low_confidence_reasons_ur.join('، ')}</Badge>}
+              {pw.ai_explanation && <p className="rounded-xl bg-brand-50 p-2 text-sm">🤖 AI وضاحت: {pw.ai_explanation}</p>}
+              <p className="text-xs text-ink/50">قواعد: <span className="ltr">{pw.output.rule_version}</span></p>
+            </>
+          )}
+      </More>
+      <More title={<>📋 اس نے کیا بتایا {intake && <span className="text-sm text-ink/50">({ago(intake.completed_at)})</span>}</>}>
+          {!intake ? <p className="text-ink/60">ابھی انٹیک نہیں ہوا</p> : STEPS.map((s) => (
+            <div key={s.key} className="flex justify-between gap-2 border-b border-black/5 py-1 last:border-0">
+              <span className="text-ink/60">{s.q_ur.split('؟')[0]}</span>
+              <span className="text-left">{answerText(s.key, a) || '—'}</span>
+            </div>
+          ))}
+      </More>
+      <More title={<>📝 نوٹس <span className="ltr text-ink/50">{notes.length}</span></>}>
         <div className="flex gap-2">
           <input className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="نیا نوٹ…" maxLength={500} />
           <Button size="md" onClick={async () => { if (!note.trim()) return; await addNote(note.trim()); setNote(''); void load(); }}>شامل</Button>
@@ -205,7 +214,13 @@ export default function FacLearner() {
             {n.override_flag && <Badge tone="warn">تبدیلی</Badge>} {n.note} <span className="text-ink/50">· {ago(n.created_at)}</span>
           </div>
         ))}
-      </Card>
+      </More>
+      {(p.phone_hash || role === 'admin') && (
+        <More title="⚙️ اکاؤنٹ">
+          {p.phone_hash && <Button size="md" variant="secondary" className="w-full" onClick={() => setPinOpen(true)} icon={<KeyRound className="size-4" />}>PIN بدلیں</Button>}
+          {role === 'admin' && <Button size="md" variant="ghost" className="w-full" onClick={del} icon={<Trash2 className="size-4" />}>سارا ڈیٹا ختم کریں</Button>}
+        </More>
+      )}
 
       <Sheet open={pinOpen} onClose={() => setPinOpen(false)} title="نیا PIN">
         <p className="mb-2 text-sm">صرف طالبہ کی درخواست پر اور اس کی شناخت کی تصدیق کے بعد۔ نیا PIN طالبہ خود چنے۔</p>

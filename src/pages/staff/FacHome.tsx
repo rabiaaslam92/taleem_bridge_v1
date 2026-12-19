@@ -1,9 +1,10 @@
-import { Link2, Phone, Search, UserPlus } from 'lucide-react';
+import { Link2, Phone, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { More, Tile } from '../../components/Screen';
 import { telHref } from '../../components/phone';
 import { STATUS_UR } from '../../components/StatusStepper';
-import { Badge, Button, Card, Empty, Field, inputCls, Ltr, PageTitle, Sheet, Spinner } from '../../components/ui';
+import { Badge, Button, Card, cx, Empty, Field, inputCls, Ltr, Sheet, Spinner } from '../../components/ui';
 import { districtByKey } from '../../data/areas';
 import { api, ApiError } from '../../lib/api';
 import { supabase } from '../../lib/supabase';
@@ -22,6 +23,8 @@ export default function FacHome() {
   const [help, setHelp] = useState<any[]>([]);
   const [follow, setFollow] = useState<any[]>([]);
   const [q, setQ] = useState('');
+  const [sp, setSp] = useSearchParams();
+  const [limit, setLimit] = useState(8);
   const [link, setLink] = useState(false);
   const [lp, setLp] = useState({ phone: '', pin: '' });
   const [busy, setBusy] = useState(false);
@@ -68,92 +71,91 @@ export default function FacHome() {
   };
 
   const shown = learners.filter((l) => !q || (l.display_name ?? '').includes(q) || (l.phone_last4 ?? '').includes(q));
-  const mine = shown.filter((l) => l.assigned_facilitator === me);
-  const others = shown.filter((l) => l.assigned_facilitator !== me);
+  const groups = {
+    mine: shown.filter((l) => l.assigned_facilitator === me),
+    review: shown.filter((l) => review.has(l.id)),
+    all: shown,
+  };
+  const want = sp.get('view') as keyof typeof groups | null;
+  const view = want && want in groups ? want : learners.some((l) => l.assigned_facilitator === me) ? 'mine' : 'all';
   const nameOf = (id: string) => learners.find((l) => l.id === id)?.display_name || 'طالبہ';
 
   if (loading) return <Spinner />;
 
-  const LearnerList = ({ rows }: { rows: LearnerRow[] }) => (
-    <div className="grid gap-2 sm:grid-cols-2">
-      {rows.map((l) => (
-        <Link key={l.id} to={`/f/learner/${l.id}`} className="flex items-center justify-between rounded-2xl bg-white p-3 shadow-sm hover:ring-2 hover:ring-brand-200">
-          <span>
-            {l.display_name || 'بغیر نام'} {l.phone_last4 && <span className="text-ink/50">(<Ltr>…{l.phone_last4}</Ltr>)</span>}
-            <span className="block text-sm text-ink/60">{districtByKey(l.district ?? '')?.ur ?? '—'} · {ago(l.created_at)}</span>
-          </span>
-          {review.has(l.id) && <Badge tone="warn">جائزہ باقی</Badge>}
-        </Link>
-      ))}
-    </div>
-  );
-
   return (
     <div className="space-y-5">
-      <PageTitle sub="اپنی طالبات کی مدد، پلان کا جائزہ اور فالو اپ">فیسلیٹیٹر ہوم</PageTitle>
-      <div className="flex flex-wrap gap-2">
-        <Button size="md" onClick={() => nav('/f/new')} icon={<UserPlus className="size-5" />}>نئی طالبہ رجسٹر کریں / مدد سے انٹیک</Button>
-        <Button size="md" variant="secondary" onClick={() => setLink(true)} icon={<Link2 className="size-5" />}>موجودہ طالبہ کو جوڑیں</Button>
+      <div className="grid grid-cols-2 gap-3">
+        <Tile icon={UserPlus} tone="green" label="نئی طالبہ" to="/f/new" />
+        <Tile icon={Link2} tone="blue" label="پرانی طالبہ" onClick={() => setLink(true)} />
       </div>
 
-      <section className="space-y-2">
-        <h2 className="text-lg text-brand-900">🆘 مدد کی درخواستیں ({help.length})</h2>
-        {help.length === 0 && <Empty emoji="✅">کوئی نئی درخواست نہیں</Empty>}
-        <div className="grid gap-2 sm:grid-cols-2">
-          {help.map((h) => (
-            <Card key={h.id} className="space-y-1 !p-3">
-              <div className="flex items-center justify-between">
-                <span>{h.display_name || (h.learner_id ? nameOf(h.learner_id) : 'مہمان')}</span>
-                <Badge tone={h.status === 'open' ? 'warn' : 'grey'}>{h.status === 'open' ? 'نئی' : 'لی گئی'}</Badge>
-              </div>
-              <div className="text-sm">{h.reason} · {districtByKey(h.district ?? '')?.ur ?? ''} · {ago(h.created_at)}</div>
-              {h.contact_phone && <a href={telHref(h.contact_phone)} className="inline-flex items-center gap-1 text-brand-800 underline"><Phone className="size-4" /><Ltr>{h.contact_phone}</Ltr></a>}
-              <div className="flex gap-2">
-                {h.status === 'open' && <Button size="sm" onClick={() => claim(h.id)}>میں لیتی ہوں</Button>}
-                <Button size="sm" variant="ghost" onClick={() => close(h.id)}>مکمل / بند</Button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      {follow.length > 0 && (
+      {help.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-lg text-brand-900">📞 فالو اپ (اجازت کے ساتھ، 7+ دن سے تبدیلی نہیں)</h2>
+          <h2 className="text-lg text-brand-900">🆘 مدد چاہیے <span className="ltr">{help.length}</span></h2>
           <div className="grid gap-2 sm:grid-cols-2">
-            {follow.map((r) => (
-              <Link key={r.id} to={`/f/learner/${r.learner_id}`} className="rounded-2xl bg-white p-3 shadow-sm">
-                {nameOf(r.learner_id)} — {r.centre_name} <Badge tone="grey">{STATUS_UR[r.status as keyof typeof STATUS_UR]}</Badge>
-                <div className="text-sm text-ink/60">آخری تبدیلی: {ago(r.updated_at)}</div>
-              </Link>
+            {help.map((h) => (
+              <Card key={h.id} className="!p-3">
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-base">{h.display_name || (h.learner_id ? nameOf(h.learner_id) : 'مہمان')}</div>
+                    <div className="text-sm text-ink/60">{h.reason} · {ago(h.created_at)}</div>
+                  </div>
+                  {h.contact_phone && <a href={telHref(h.contact_phone)} aria-label={`فون کریں ${h.contact_phone}`} className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-700 text-white"><Phone className="size-5" /></a>}
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {h.status === 'open' ? <Button size="sm" variant="soft" onClick={() => claim(h.id)}>میں لیتی ہوں</Button>
+                    : learners.some((l) => l.id === h.learner_id) ? <Link to={`/f/learner/${h.learner_id}`} className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-brand-50 text-sm">صفحہ کھولیں</Link> : <span />}
+                  <Button size="sm" variant="ghost" onClick={() => close(h.id)}>✓ ہو گیا</Button>
+                </div>
+              </Card>
             ))}
           </div>
         </section>
       )}
 
-      <section className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg text-brand-900">👩 میری طالبات ({mine.length})</h2>
-          <div className="relative w-56">
-            <Search className="absolute right-3 top-3 size-4 text-ink/40" />
-            <input className={`${inputCls} pr-9`} placeholder="نام یا آخری 4 ہندسے" value={q} onChange={(e) => setQ(e.target.value)} />
-          </div>
-        </div>
-        {mine.length === 0 ? <Empty>ابھی کوئی طالبہ آپ سے منسلک نہیں</Empty> : <LearnerList rows={mine} />}
-      </section>
-      {others.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-lg text-brand-900">دیگر طالبات ({others.length})</h2>
-          <LearnerList rows={others} />
-        </section>
+      {follow.length > 0 && (
+        <More title={<>📞 حال پوچھنا ہے <span className="ltr">{follow.length}</span></>}>
+          {follow.map((r) => (
+            <Link key={r.id} to={`/f/learner/${r.learner_id}`} className="block rounded-2xl bg-gray-50 p-3">
+              {nameOf(r.learner_id)}
+              <span className="block text-sm text-ink/60">{r.centre_name} · {STATUS_UR[r.status as keyof typeof STATUS_UR]} · {ago(r.updated_at)}</span>
+            </Link>
+          ))}
+        </More>
       )}
 
-      <Sheet open={link} onClose={() => setLink(false)} title="موجودہ طالبہ کو جوڑیں">
-        <p className="mb-2 text-sm">طالبہ اپنی رضامندی سے اپنا فون نمبر اور PIN خود لکھے۔</p>
+      <section className="space-y-2">
+        <h2 className="text-lg text-brand-900">👩 طالبات</h2>
+        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 shadow-sm">
+          {([['mine', 'میری'], ['review', 'پلان دیکھنا ہے'], ['all', 'سب']] as const).map(([v, l]) => (
+            <button key={v} onClick={() => { setSp({ view: v }, { replace: true }); setLimit(8); }} className={cx('min-h-11 rounded-xl', view === v && 'bg-brand-700 text-white')}>
+              {l} <span className="ltr text-sm opacity-75">{groups[v].length}</span>
+            </button>
+          ))}
+        </div>
+        <input className={inputCls} placeholder="نام یا فون کے آخری 4 ہندسے" aria-label="تلاش" value={q} onChange={(e) => setQ(e.target.value)} />
+        {groups[view].length === 0 ? <Empty>کوئی طالبہ نہیں</Empty> : (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {groups[view].slice(0, limit).map((l) => (
+              <Link key={l.id} to={`/f/learner/${l.id}`} className="flex min-h-16 items-center justify-between gap-2 rounded-2xl bg-white p-3 shadow-sm">
+                <span>
+                  <span className="block text-base">{l.display_name || 'بغیر نام'}</span>
+                  <span className="block text-sm text-ink/60">{districtByKey(l.district ?? '')?.ur ?? '—'}{l.phone_last4 && <> · <Ltr>…{l.phone_last4}</Ltr></>}</span>
+                </span>
+                {review.has(l.id) && <Badge tone="warn">پلان دیکھیں</Badge>}
+              </Link>
+            ))}
+          </div>
+        )}
+        {groups[view].length > limit && <Button size="md" variant="secondary" className="w-full" onClick={() => setLimit(limit + 20)}>مزید دکھائیں</Button>}
+      </section>
+
+      <Sheet open={link} onClose={() => setLink(false)} title="پرانی طالبہ">
+        <p className="mb-2 text-sm">طالبہ اپنا نمبر اور PIN خود لکھے۔</p>
         <div className="space-y-2">
           <Field label="فون نمبر"><input className={`${inputCls} ltr text-left`} inputMode="tel" value={lp.phone} onChange={(e) => setLp({ ...lp, phone: e.target.value })} /></Field>
           <Field label="PIN"><input className={`${inputCls} ltr text-center`} type="password" inputMode="numeric" maxLength={4} value={lp.pin} onChange={(e) => setLp({ ...lp, pin: e.target.value.replace(/\D/g, '') })} /></Field>
-          <Button className="w-full" size="md" loading={busy} onClick={doLink}>جوڑیں</Button>
+          <Button className="w-full" size="md" loading={busy} onClick={doLink}>کھولیں</Button>
         </div>
       </Sheet>
     </div>

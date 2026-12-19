@@ -115,6 +115,8 @@ export interface DQFlag { centre_id: string; kind: 'missing' | 'stale' | 'expire
 
 export const PK_PHONE = /^(0?3\d{2}-?\d{7}|0\d{2,4}-?\d{6,8}|\+?92\d{9,11}|1\d{2,3})$/;
 
+const FIELD_UR: Record<string, string> = { contact_phone: 'فون', district: 'ضلع', timing_ur: 'اوقات', eligibility_ur: 'شرائط', cost_ur: 'فیس' };
+
 export function dataQualityFlags(all: Centre[], now = new Date()): DQFlag[] {
   const flags: DQFlag[] = [];
   const seenPhone = new Map<string, string>();
@@ -123,7 +125,7 @@ export function dataQualityFlags(all: Centre[], now = new Date()): DQFlag[] {
     if (c.status === 'hidden') continue;
     const missing = (['contact_phone', 'district', 'timing_ur', 'eligibility_ur'] as const).filter((k) => !c[k]);
     if (c.type !== 'nchd_office' && c.is_free == null && !c.cost_ur) missing.push('cost_ur' as never);
-    if (missing.length) flags.push({ centre_id: c.id, kind: 'missing', detail_ur: `خالی خانے: ${missing.join('، ')}` });
+    if (missing.length) flags.push({ centre_id: c.id, kind: 'missing', detail_ur: `خالی خانے: ${missing.map((k) => FIELD_UR[k] ?? k).join('، ')}` });
     const f = freshness(c, now);
     if (f.state === 'expired') flags.push({ centre_id: c.id, kind: 'expired', detail_ur: `${f.days} دن سے تصدیق نہیں — طالبات سے چھپا ہوا` });
     else if (f.state === 'stale') flags.push({ centre_id: c.id, kind: 'stale', detail_ur: `${f.days} دن پرانی تصدیق` });

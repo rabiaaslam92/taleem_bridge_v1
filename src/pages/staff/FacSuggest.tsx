@@ -22,9 +22,9 @@ export default function FacSuggest() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <PageTitle sub="آپ کے علاقے میں کوئی ایسا مرکز جو ابھی فہرست میں نہیں۔ ایڈمن فون پر تصدیق کے بعد اسے فعال کرے گا۔ صرف وہ معلومات لکھیں جو آپ نے خود دیکھی/سنی ہوں۔">🏫 نیا مرکز شامل کریں</PageTitle>
+      <PageTitle sub="ایڈمن تصدیق کے بعد اسے فہرست میں دکھائے گا">نیا مرکز</PageTitle>
       <Card><CentreForm value={c} onChange={setC} /></Card>
-      <Button size="md" disabled={!centreValid(c)} loading={busy} onClick={save}>تصدیق کے لیے بھیجیں</Button>
+      <Button size="md" className="w-full" disabled={!centreValid(c)} loading={busy} onClick={save}>تصدیق کے لیے بھیجیں</Button>
     </div>
   );
 }

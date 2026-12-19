@@ -1,8 +1,9 @@
 /* Admin dashboard — KPI tiles + simple single-hue bars (no chart library; keeps the admin bundle small). */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { More, Row } from '../../components/Screen';
 import { STATUS_STEPS } from '../../components/StatusStepper';
-import { Card, PageTitle, Spinner } from '../../components/ui';
+import { Card, Empty, PageTitle, Spinner } from '../../components/ui';
 import { supabase } from '../../lib/supabase';
 
 type Range = 7 | 30 | 90;
@@ -117,31 +118,45 @@ export default function Dashboard() {
     };
   }, [d, range]);
 
+  const todo = !m ? [] : ([
+    [d!.openHelp, '🆘', 'مدد مانگ رہی ہیں', '/f'],
+    [m.pending, '📅', 'پلان دیکھنے ہیں', '/f?view=review'],
+    [m.centresPending, '📞', 'مراکز کو فون کرنا ہے', '/admin/centres?status=pending'],
+    [d!.openQs, '💬', 'سوالوں کے جواب لکھنے ہیں', '/admin/unanswered'],
+  ] as [number, string, string, string][]).filter(([n]) => n > 0);
+
   if (!supabase) return <Card>ڈیمو موڈ: Supabase سیٹ نہیں — ڈیش بورڈ کے لیے ڈیٹا بیس ضروری ہے۔</Card>;
   return (
     <div className="space-y-4">
-      <PageTitle
-        sub="صرف گنتی — کسی طالبہ کی ذاتی معلومات نہیں"
-        action={
-          <div className="flex gap-1" role="group" aria-label="مدت">
-            {([7, 30, 90] as Range[]).map((r) => (
-              <button key={r} onClick={() => setRange(r)} className={`min-h-10 rounded-xl px-3 text-sm ${r === range ? 'bg-brand-700 text-white' : 'bg-white'}`}>{r} دن</button>
-            ))}
-          </div>
-        }
-      >📊 ڈیش بورڈ</PageTitle>
-
+      <PageTitle>آج کا کام</PageTitle>
       {!m ? <Spinner /> : (
         <>
+          {todo.length === 0 ? <Empty emoji="✅">سب کام مکمل ہے</Empty> : (
+            <div className="grid gap-2 md:grid-cols-2">
+              {todo.map(([n, emoji, label, to]) => (
+                <Row key={label} emoji={emoji} to={to}><span className="flex items-center gap-3 text-lg"><span className="ltr min-w-8 text-center text-2xl text-brand-800">{n}</span>{label}</span></Row>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {([[d!.learners, 'طالبات'], [m.centresActive, 'مراکز'], [m.refsBy.find((r) => r.label.includes('داخلہ'))?.value ?? 0, `داخلے (${range} دن)`]] as [number, string][]).map(([n, l]) => (
+              <div key={l} className="rounded-2xl bg-white p-3 shadow-sm"><div className="ltr text-3xl text-brand-900">{n}</div><div className="text-sm text-ink/60">{l}</div></div>
+            ))}
+          </div>
+
+          <More title="📊 تفصیلی اعداد">
+          <div className="flex gap-1" role="group" aria-label="مدت">
+            {([7, 30, 90] as Range[]).map((r) => (
+              <button key={r} onClick={() => setRange(r)} className={`min-h-10 flex-1 rounded-xl px-3 text-sm ${r === range ? 'bg-brand-700 text-white' : 'bg-brand-50'}`}>{r} دن</button>
+            ))}
+          </div>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Tile label="انٹیک شروع" value={fmt(m.started)} />
             <Tile label="انٹیک مکمل" value={fmt(m.completed)} sub={`تکمیل کی شرح ${pct(m.completed, m.started)}`} />
             <Tile label="راستے بنے" value={fmt(m.pathways)} sub={`بول کر: ${m.voice}`} />
-            <Tile label="رجسٹرڈ طالبات (کل)" value={fmt(d!.learners)} />
-            <Tile label="ڈائریکٹری دیکھی" value={fmt(m.dir)} />
-            <Tile label="ریفرل" value={fmt(d!.refs.length)} sub={`داخلہ: ${m.refsBy.find((r) => r.label.includes('داخلہ'))?.value ?? 0}`} />
-            <Tile label="کھلی مدد کی درخواستیں" value={fmt(d!.openHelp)} to="/f" />
-            <Tile label="جائزہ باقی پلان" value={fmt(m.pending)} to="/f" />
+            <Tile label="مراکز دیکھے" value={fmt(m.dir)} />
+            <Tile label="ریفرل" value={fmt(d!.refs.length)} />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -166,10 +181,11 @@ export default function Dashboard() {
 
           <h2 className="text-lg text-brand-900">🏫 ڈائریکٹری</h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Tile label="فعال مراکز" value={fmt(m.centresActive)} to="/admin/centres" />
+            <Tile label="فعال مراکز" value={fmt(m.centresActive)} to="/admin/centres?status=active" />
             <Tile label="90 دن میں تصدیق شدہ" value={fmt(m.verifiedFresh)} sub={pct(m.verifiedFresh, m.centresActive)} to="/admin/quality" />
             <Tile label="تصدیق کی قطار" value={fmt(m.centresPending)} to="/admin/centres?status=pending" />
           </div>
+          </More>
         </>
       )}
     </div>

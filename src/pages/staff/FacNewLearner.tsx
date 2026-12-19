@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AreaPicker } from '../../components/AreaPicker';
+import { More } from '../../components/Screen';
 import { SpeakButton } from '../../components/SpeakButton';
 import { Button, Card, Field, inputCls, PageTitle, Toggle } from '../../components/ui';
 import { api, ApiError } from '../../lib/api';
@@ -38,7 +39,7 @@ export default function FacNewLearner() {
       nav('/start');
     } catch (e) {
       const code = e instanceof ApiError ? e.code : '';
-      toast(code === 'exists' ? 'یہ نمبر پہلے سے رجسٹرڈ ہے — "موجودہ طالبہ کو جوڑیں" استعمال کریں' : code === 'bad_pin_format' ? 'PIN چار ہندسوں کا اور مشکل ہو' : code === 'bad_phone' ? 'فون نمبر درست نہیں' : 'رجسٹریشن نہیں ہو سکی', 'warn', 6000);
+      toast(code === 'exists' ? 'یہ نمبر پہلے سے رجسٹرڈ ہے — "پرانی طالبہ" سے کھولیں' : code === 'bad_pin_format' ? 'PIN چار ہندسوں کا اور مشکل ہو' : code === 'bad_phone' ? 'فون نمبر درست نہیں' : 'رجسٹریشن نہیں ہو سکی', 'warn', 6000);
     } finally {
       setBusy(false);
     }
@@ -48,9 +49,9 @@ export default function FacNewLearner() {
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <PageTitle sub="طالبہ کے ساتھ بیٹھ کر — ہر سوال اختیاری ہے">➕ نئی طالبہ (مدد کے ساتھ)</PageTitle>
+      <PageTitle>نئی طالبہ</PageTitle>
       <Card className="space-y-3">
-        <Toggle checked={hasPhone} onChange={setHasPhone} label="طالبہ کا اپنا فون نمبر ہے" sub="نہ ہو تو آپ اس کا پلان سنبھالیں گی" />
+        <Toggle checked={hasPhone} onChange={setHasPhone} label="اپنا فون نمبر ہے" />
         {hasPhone && (
           <div className="grid grid-cols-2 gap-2">
             <Field label="فون نمبر"><input className={`${inputCls} ltr text-left`} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03XX-XXXXXXX" /></Field>
@@ -61,16 +62,18 @@ export default function FacNewLearner() {
         <AreaPicker compact province={area.province} district={area.district} onChange={setArea} />
       </Card>
       <Card tone="brand" className="space-y-2">
-        <div className="flex items-center justify-between"><span>اجازت — طالبہ کو پڑھ کر سنائیں</span><SpeakButton compact text={CONSENT_SPEECH} /></div>
+        <div className="flex items-center justify-between"><span>طالبہ کو سنائیں، پھر پوچھیں</span><SpeakButton text={CONSENT_SPEECH} /></div>
+        <Toggle checked={c.adult} onChange={(v) => setC({ ...c, adult: v })} label="عمر 18 سال یا زیادہ ہے" />
+        <Toggle checked={c.data_use} onChange={(v) => setC({ ...c, data_use: v })} label="معلومات رکھنے پر راضی ہے" />
+        <More title="دوسری اجازتیں">
         <p className="text-sm">{CONSENT_SPEECH}</p>
-        <Toggle checked={c.adult} onChange={(v) => setC({ ...c, adult: v })} label="طالبہ کی عمر 18 سال یا زیادہ ہے" />
-        <Toggle checked={c.data_use} onChange={(v) => setC({ ...c, data_use: v })} label="معلومات رکھنے کی اجازت (ضروری)" />
         <Toggle checked={c.ai_processing} onChange={(v) => setC({ ...c, ai_processing: v })} label="AI کی مدد (آواز / وضاحت)" />
         <Toggle checked={c.referral} onChange={(v) => setC({ ...c, referral: v })} label="مرکز سے جوڑنا اور بعد میں حال پوچھنا" />
-        {hasPhone && <Toggle checked={c.keepPhone} onChange={(v) => setC({ ...c, keepPhone: v })} label="اسی نمبر پر فالو اپ کی اجازت" />}
+        {hasPhone && <Toggle checked={c.keepPhone} onChange={(v) => setC({ ...c, keepPhone: v })} label="اسی نمبر پر فون کر سکتے ہیں" />}
+        </More>
       </Card>
-      {!c.adult && <p className="text-sm text-rose-800">18 سال سے کم عمر طالبات رجسٹر نہیں ہوتیں — انہیں ویڈیو اسباق دکھائیں، اور اسکول / NCHD پروگرام کی رہنمائی دیں۔</p>}
-      <Button className="w-full" size="md" disabled={!ok} loading={busy} onClick={go}>رجسٹر کریں اور انٹیک شروع کریں</Button>
+      {!c.adult && c.data_use && <p className="text-sm text-rose-800">18 سال سے کم عمر طالبات رجسٹر نہیں ہوتیں — انہیں ویڈیو اسباق دکھائیں، اور اسکول / NCHD پروگرام کی رہنمائی دیں۔</p>}
+      <Button className="w-full" size="md" disabled={!ok} loading={busy} onClick={go}>آگے چلیں</Button>
     </div>
   );
 }

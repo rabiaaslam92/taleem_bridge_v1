@@ -1,4 +1,5 @@
 import { AreaPicker } from '../../components/AreaPicker';
+import { More } from '../../components/Screen';
 import { Field, inputCls, Toggle } from '../../components/ui';
 import { CENTRE_TYPE_UR } from '../../lib/rules/directory';
 import type { Centre, CentreType } from '../../lib/rules/types';
@@ -15,7 +16,6 @@ export function CentreForm({ value, onChange, admin }: { value: CentreDraft; onC
   return (
     <div className="grid gap-3 md:grid-cols-2">
       {txt('name_ur', 'نام (اردو) *')}
-      {txt('name_en', 'نام (انگریزی)', undefined, true)}
       <Field label="قسم *">
         <select className={inputCls} value={value.type ?? ''} onChange={(e) => set({ type: e.target.value as CentreType })}>
           <option value="">— چنیں —</option>
@@ -24,21 +24,25 @@ export function CentreForm({ value, onChange, admin }: { value: CentreDraft; onC
       </Field>
       <AreaPicker compact province={value.province} district={value.district} onChange={(v) => set({ province: v.province, district: v.district })} />
       {txt('area_ur', 'علاقہ / محلہ (اردو)')}
+      {txt('contact_phone', 'فون نمبر', undefined, true)}
+      {txt('timing_ur', 'اوقات')}
+      {txt('cost_ur', 'فیس')}
+      <Toggle checked={!!value.is_free} onChange={(v) => set({ is_free: v })} label="مفت ہے" />
+      <Toggle checked={!!value.women_only} onChange={(v) => set({ women_only: v })} label="صرف خواتین کے لیے" />
+      <div className="md:col-span-2">
+        <More title="مزید تفصیل (اختیاری)">
+          <div className="grid gap-3 md:grid-cols-2">
       {txt('address', 'پتہ')}
-      {txt('contact_phone', 'فون نمبر', 'مرکز کا عوامی نمبر — کسی طالبہ کا نہیں', true)}
+      {txt('eligibility_ur', 'کورس اور شرائط')}
       {txt('contact_whatsapp', 'واٹس ایپ نمبر', undefined, true)}
-      {txt('contact_person', 'رابطہ شخص')}
-      {txt('timing_ur', 'اوقات', 'مثلاً: پیر تا جمعرات، صبح 9 سے 11')}
-      {txt('cost_ur', 'فیس', 'مثلاً: 500 روپے ماہانہ — صرف تصدیق شدہ')}
-      {txt('eligibility_ur', 'داخلے کی شرائط')}
+      {txt('contact_person', 'کس سے بات کریں')}
       {txt('women_friendly_ur', 'خواتین کے لیے سہولت', 'مثلاً: خاتون استاد، بچوں کے لیے جگہ')}
+      {txt('name_en', 'نام (انگریزی)', undefined, true)}
       <Field label="نشستیں">
         <select className={inputCls} value={value.seats_status ?? 'unknown'} onChange={(e) => set({ seats_status: e.target.value as Centre['seats_status'] })}>
           <option value="unknown">معلوم نہیں</option><option value="available">دستیاب</option><option value="limited">کم</option><option value="full">پوری</option>
         </select>
       </Field>
-      <Toggle checked={!!value.is_free} onChange={(v) => set({ is_free: v })} label="مفت ہے" />
-      <Toggle checked={!!value.women_only} onChange={(v) => set({ women_only: v })} label="صرف خواتین کے لیے" />
       {admin && (
         <>
           <Field label="حالت">
@@ -54,6 +58,9 @@ export function CentreForm({ value, onChange, admin }: { value: CentreDraft; onC
           </div>
         </>
       )}
+          </div>
+        </More>
+      </div>
     </div>
   );
 }

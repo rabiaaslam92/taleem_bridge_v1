@@ -40,8 +40,7 @@ export default function Unanswered() {
   const faqLink = (q: string) => `/admin/faq?q=${encodeURIComponent(q)}`;
   return (
     <div className="space-y-3">
-      <PageTitle sub="یہ وہ سوال ہیں جن کا تصدیق شدہ جواب موجود نہیں تھا، اس لیے AI نے انکار کیا"
-        action={<Button size="sm" loading={busy} onClick={summarize}>🤖 موضوعات کا خلاصہ</Button>}>💬 بغیر جواب سوال</PageTitle>
+      <PageTitle sub="ان کا جواب ابھی ایپ کے پاس نہیں">سوال جن کا جواب لکھنا ہے</PageTitle>
 
       {topics && (
         <Card tone="brand" className="space-y-2">
@@ -55,8 +54,8 @@ export default function Unanswered() {
         </Card>
       )}
 
-      <div className="flex gap-1">
-        {[['open', 'کھلے'], ['answered', 'جواب دیا'], ['dismissed', 'رد']].map(([v, l]) => (
+      <div className="grid grid-cols-3 gap-1">
+        {[['open', 'نئے'], ['answered', 'جواب دیا'], ['dismissed', 'چھوڑ دیے']].map(([v, l]) => (
           <button key={v} onClick={() => setStatus(v)} className={`min-h-10 rounded-xl px-3 ${status === v ? 'bg-brand-700 text-white' : 'bg-white'}`}>{l}</button>
         ))}
       </div>
@@ -65,12 +64,13 @@ export default function Unanswered() {
           <div>{r.question}<div className="text-xs text-ink/50">{districtByKey(r.district ?? '')?.ur ?? ''} · {ago(r.created_at)}</div></div>
           {status === 'open' && (
             <div className="flex gap-1 text-sm">
-              <Link to={faqLink(r.question)} onClick={() => set(r.id, 'answered')} className="inline-flex min-h-10 items-center rounded-xl bg-brand-50 px-2">➕ FAQ بنائیں</Link>
-              <button className="min-h-10 rounded-xl px-2 hover:bg-gray-100" onClick={() => set(r.id, 'dismissed')}>رد</button>
+              <Link to={faqLink(r.question)} onClick={() => set(r.id, 'answered')} className="inline-flex min-h-10 items-center rounded-xl bg-brand-50 px-2">✏️ جواب لکھیں</Link>
+              <button className="min-h-10 rounded-xl px-2 hover:bg-gray-100" onClick={() => set(r.id, 'dismissed')}>چھوڑ دیں</button>
             </div>
           )}
         </Card>
       ))}
+      {status === 'open' && (rows?.length ?? 0) > 5 && <Button size="sm" variant="secondary" loading={busy} onClick={summarize}>🤖 ملتے جلتے سوال اکٹھے کریں</Button>}
     </div>
   );
 }

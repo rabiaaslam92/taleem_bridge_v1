@@ -1,7 +1,7 @@
 /* Data-quality flags: deterministic checks + optional AI verification-call scripts. */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, Card, Empty, PageTitle, Spinner } from '../../components/ui';
+import { Badge, Button, Card, Empty, inputCls, PageTitle, Spinner } from '../../components/ui';
 import { districtByKey } from '../../data/areas';
 import { api } from '../../lib/api';
 import { dataQualityFlags, type DQFlag } from '../../lib/rules/directory';
@@ -13,10 +13,11 @@ const KIND_UR: Record<DQFlag['kind'], string> = { missing: 'خالی معلوم�
 
 export default function Quality() {
   const [centres, setCentres] = useState<Centre[] | null>(null);
-  const [kind, setKind] = useState<DQFlag['kind'] | ''>('');
+  const [kind, setKind] = useState<DQFlag['kind'] | ''>('missing');
   const [sel, setSel] = useState<string[]>([]);
   const [scripts, setScripts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [limit, setLimit] = useState(10);
 
   useEffect(() => {
     void supabase!.from('centres').select('*').neq('status', 'hidden').limit(5000).then(({ data }) => setCentres((data ?? []) as Centre[]));
@@ -44,20 +45,15 @@ export default function Quality() {
   const counts = Object.fromEntries((Object.keys(KIND_UR) as DQFlag['kind'][]).map((k) => [k, flags.filter((f) => f.kind === k).length]));
   return (
     <div className="space-y-3">
-      <PageTitle sub="قواعد پر مبنی جانچ۔ ہر مسئلہ فون پر تصدیق کر کے ٹھیک کریں — اندازے سے نہیں۔">🧹 ڈیٹا کا معیار</PageTitle>
-      <div className="flex flex-wrap gap-2">
-        <button onClick={() => setKind('')} className={`min-h-10 rounded-xl px-3 ${!kind ? 'bg-brand-700 text-white' : 'bg-white'}`}>سب ({flags.length})</button>
-        {(Object.keys(KIND_UR) as DQFlag['kind'][]).map((k) => (
-          <button key={k} onClick={() => setKind(k)} className={`min-h-10 rounded-xl px-3 ${kind === k ? 'bg-brand-700 text-white' : 'bg-white'}`}>{KIND_UR[k]} ({counts[k]})</button>
-        ))}
-      </div>
-      <div className="flex items-center gap-2">
-        <Button size="sm" disabled={!sel.length} loading={busy} onClick={gen}>📞 منتخب ({Math.min(sel.length, 8)}) کے لیے تصدیقی اسکرپٹ</Button>
-        {sel.length > 8 && <span className="text-sm text-ink/60">ایک وقت میں 8</span>}
-      </div>
+      <PageTitle sub="مرکز پر جائیں، فون کر کے پوچھیں، پھر لکھیں">ادھوری معلومات</PageTitle>
+      <select aria-label="مسئلہ" className={inputCls} value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setLimit(10); }}>
+        {(Object.keys(KIND_UR) as DQFlag['kind'][]).map((k) => <option key={k} value={k}>{KIND_UR[k]} ({counts[k]})</option>)}
+        <option value="">سب ({flags.length})</option>
+      </select>
+      {sel.length > 0 && <Button size="sm" loading={busy} onClick={gen}>📞 فون پر کیا پوچھوں؟ ({Math.min(sel.length, 8)})</Button>}
       {byCentre.size === 0 ? <Empty emoji="✅">کوئی مسئلہ نہیں ملا</Empty> : (
         <div className="space-y-2">
-          {[...byCentre.entries()].slice(0, 200).map(([id, fs]) => {
+          {[...byCentre.entries()].slice(0, limit).map(([id, fs]) => {
             const c = cById.get(id)!;
             return (
               <Card key={id} className="space-y-1">
@@ -71,6 +67,7 @@ export default function Quality() {
               </Card>
             );
           })}
+          {byCentre.size > limit && <Button size="md" variant="secondary" className="w-full" onClick={() => setLimit(limit + 20)}>مزید دکھائیں (<span className="ltr">{byCentre.size - limit}</span>)</Button>}
         </div>
       )}
     </div>

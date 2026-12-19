@@ -1,6 +1,7 @@
 /* Staff management + assigning learners to facilitators. */
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, fmtDate, inputCls, PageTitle, Sheet, Spinner } from '../../components/ui';
+import { More } from '../../components/Screen';
+import { Button, Card, Field, inputCls, PageTitle, Sheet, Spinner } from '../../components/ui';
 import { DISTRICTS, districtByKey } from '../../data/areas';
 import { api } from '../../lib/api';
 import { supabase } from '../../lib/supabase';
@@ -57,42 +58,34 @@ export default function Users() {
   const shown = learners.filter((l) => (!onlyUnassigned || !l.assigned_facilitator) && (!lq || `${l.display_name ?? ''} ${l.phone_last4 ?? ''} ${districtByKey(l.district ?? '')?.ur ?? ''}`.includes(lq)));
   return (
     <div className="space-y-4">
-      <PageTitle action={<Button size="sm" onClick={() => setOpen(true)}>➕ نیا عملہ</Button>}>👥 عملہ اور طالبات</PageTitle>
+      <PageTitle action={<Button size="sm" onClick={() => setOpen(true)}>➕ نیا عملہ</Button>}>عملہ</PageTitle>
 
-      <Card className="overflow-x-auto p-0">
-        <table className="w-full text-sm">
-          <thead className="bg-brand-50 text-right"><tr><th className="p-2">نام</th><th className="p-2">ای میل</th><th className="p-2">کردار</th><th className="p-2">طالبات</th><th className="p-2">حالت</th></tr></thead>
-          <tbody>
-            {staff.map((s) => (
-              <tr key={s.id} className="border-t border-black/5">
-                <td className="p-2">{s.display_name ?? '—'} {s.id === me && <Badge>آپ</Badge>}</td>
-                <td className="p-2"><span className="ltr">{s.email}</span></td>
-                <td className="p-2">
-                  <select disabled={s.id === me} className="rounded-xl border px-2 py-1" value={s.role} onChange={(e) => update(s.id, { role: e.target.value })}>
-                    <option value="facilitator">فیسلیٹیٹر</option><option value="admin">ایڈمن</option><option value="learner">طالبہ (عملے سے ہٹائیں)</option>
-                  </select>
-                </td>
-                <td className="p-2">{s.learners}</td>
-                <td className="p-2">
-                  <button disabled={s.id === me} className="min-h-10 rounded-xl px-2 hover:bg-gray-100 disabled:opacity-40" onClick={() => update(s.id, { is_active: !s.is_active })}>
-                    {s.is_active ? '🟢 فعال — بند کریں' : '⚪ بند — فعال کریں'}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+      <div className="grid gap-2 md:grid-cols-2">
+        {staff.map((s) => (
+          <More key={s.id} title={<><span className={s.is_active ? '' : 'text-ink/40'}>{s.display_name ?? s.email}</span> <span className="text-sm text-ink/60">· {s.role === 'admin' ? 'ایڈمن' : 'فیسلیٹیٹر'}{s.id === me ? ' · آپ' : ''}{s.is_active ? '' : ' · بند'}</span></>}>
+            <div className="ltr text-sm">{s.email}</div>
+            <div>طالبات: <span className="ltr">{s.learners}</span></div>
+            {s.id !== me && (
+              <div className="grid grid-cols-2 gap-2">
+                <select aria-label="کردار" className="rounded-xl border px-2 py-1" value={s.role} onChange={(e) => update(s.id, { role: e.target.value })}>
+                  <option value="facilitator">فیسلیٹیٹر</option><option value="admin">ایڈمن</option><option value="learner">عملے سے ہٹائیں</option>
+                </select>
+                <Button size="sm" variant="secondary" onClick={() => update(s.id, { is_active: !s.is_active })}>{s.is_active ? 'بند کریں' : 'فعال کریں'}</Button>
+              </div>
+            )}
+          </More>
+        ))}
+      </div>
 
       <Card className="space-y-2">
-        <h2 className="text-lg text-brand-900">طالبات کو فیسلیٹیٹر سے جوڑیں</h2>
+        <h2 className="text-lg text-brand-900">کون سی طالبہ کس کے پاس؟</h2>
         <div className="flex flex-wrap items-center gap-2">
           <input className={`${inputCls} max-w-xs`} placeholder="نام، آخری 4 ہندسے، ضلع" value={lq} onChange={(e) => setLq(e.target.value)} />
-          <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={onlyUnassigned} onChange={(e) => setOnlyUnassigned(e.target.checked)} /> صرف بغیر فیسلیٹیٹر</label>
+          <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={onlyUnassigned} onChange={(e) => setOnlyUnassigned(e.target.checked)} /> صرف جن کا کوئی نہیں</label>
         </div>
         {shown.slice(0, 100).map((l) => (
           <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-black/5 py-1 text-sm last:border-0">
-            <span>{l.display_name || 'بغیر نام'} {l.phone_last4 && <span className="ltr">…{l.phone_last4}</span>} · {districtByKey(l.district ?? '')?.ur ?? '—'} · {fmtDate(l.created_at)}</span>
+            <span>{l.display_name || 'بغیر نام'} {l.phone_last4 && <span className="ltr">…{l.phone_last4}</span>} · {districtByKey(l.district ?? '')?.ur ?? '—'}</span>
             <select className="rounded-xl border px-2 py-1" value={l.assigned_facilitator ?? ''} onChange={(e) => assign(l.id, e.target.value)}>
               <option value="">— کوئی نہیں —</option>
               {facs.map((s) => <option key={s.id} value={s.id}>{s.display_name ?? s.email}</option>)}

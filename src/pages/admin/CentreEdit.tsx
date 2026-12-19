@@ -58,14 +58,15 @@ export default function CentreEdit() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <PageTitle sub={!isNew && <>آخری تصدیق: {c.last_verified ? fmtDate(c.last_verified) : 'کبھی نہیں'} · ماخذ: {c.source}</>}>
-        {isNew ? '➕ نیا مرکز' : `✏️ ${c.name_ur}`}
+      <PageTitle sub={!isNew && <>آخری تصدیق: {c.last_verified ? fmtDate(c.last_verified) : 'کبھی نہیں'}</>}>
+        {isNew ? '➕ نیا مرکز' : c.name_ur}
       </PageTitle>
+      {!isNew && c.admin_notes && <p className="rounded-2xl bg-amber-50 p-3 text-sm">📝 {c.admin_notes}</p>}
       <Card><CentreForm value={c} onChange={setC} admin /></Card>
       <div className="flex flex-wrap gap-2">
         <Button size="md" disabled={!centreValid(c)} loading={busy} onClick={() => save(false)}>محفوظ کریں</Button>
-        <Button size="md" variant="secondary" disabled={!centreValid(c)} loading={busy} onClick={() => save(true)}>✅ محفوظ + آج فون پر تصدیق ہوئی</Button>
-        {!isNew && <Button size="md" variant="soft" onClick={getScript}>📞 تصدیقی کال اسکرپٹ</Button>}
+        <Button size="md" variant="secondary" disabled={!centreValid(c)} loading={busy} onClick={() => save(true)}>✅ فون پر درست نکلا</Button>
+        {!isNew && <Button size="md" variant="soft" onClick={getScript}>📞 فون پر کیا پوچھوں؟</Button>}
         {!isNew && <Button size="md" variant="ghost" onClick={remove}>حذف</Button>}
       </div>
       {script && <Card tone="brand"><p className="whitespace-pre-wrap">{script}</p></Card>}

@@ -1,9 +1,10 @@
 /* Admin centres CMS: filter, verify today, hide/show, CSV import/export. */
-import { Download, Plus, Upload } from 'lucide-react';
+import { Download, Phone, Plus, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FreshBadge } from '../../components/CentreCard';
-import { Badge, Button, Card, inputCls, PageTitle, Spinner } from '../../components/ui';
+import { telHref } from '../../components/phone';
+import { More } from '../../components/Screen';
+import { Badge, Button, cx, Empty, fmtDate, inputCls, PageTitle, Spinner } from '../../components/ui';
 import { districtByKey } from '../../data/areas';
 import { clearCentreCache } from '../../lib/centres';
 import { CENTRE_TYPE_UR, freshness } from '../../lib/rules/directory';
@@ -23,9 +24,13 @@ export default function Centres() {
   const [rows, setRows] = useState<Centre[] | null>(null);
   const [q, setQ] = useState('');
   const file = useRef<HTMLInputElement>(null);
-  const status = sp.get('status') ?? '';
   const fresh = sp.get('fresh') ?? '';
   const type = sp.get('type') ?? '';
+  const pendingN = (rows ?? []).filter((c) => c.status === 'pending').length;
+  // open on the work that is waiting
+  const status = sp.get('status') ?? (fresh || type ? 'all' : pendingN ? 'pending' : 'active');
+  const [limit, setLimit] = useState(10);
+  useEffect(() => { setLimit(10); }, [status, fresh, type, q]);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase!.from('centres').select('*').order('updated_at', { ascending: false }).limit(5000);
@@ -35,7 +40,7 @@ export default function Centres() {
   useEffect(() => { void load(); }, [load]);
 
   const list = useMemo(() => (rows ?? []).filter((c) =>
-    (!status || c.status === status) && (!type || c.type === type) && (!fresh || freshness(c).state === fresh) &&
+    (status === 'all' || c.status === status) && (!type || c.type === type) && (!fresh || freshness(c).state === fresh) &&
     (!q || `${c.name_ur} ${c.name_en ?? ''} ${c.district} ${districtByKey(c.district)?.ur ?? ''} ${c.contact_phone ?? ''}`.toLowerCase().includes(q.toLowerCase()))), [rows, status, type, fresh, q]);
 
   const setF = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }); };
@@ -75,59 +80,63 @@ export default function Centres() {
   };
 
   if (!rows) return <Spinner />;
-  const pendingN = rows.filter((c) => c.status === 'pending').length;
   return (
     <div className="space-y-3">
-      <PageTitle
-        sub={`کل ${rows.length} · دکھائے ${list.length} · تصدیق کی قطار ${pendingN}`}
-        action={<div className="flex flex-wrap gap-2">
-          <Link to="/admin/centres/new" className="inline-flex min-h-11 items-center gap-1 rounded-2xl bg-brand-700 px-3 text-white"><Plus className="size-4" /> نیا</Link>
-          <Button size="sm" variant="secondary" onClick={exportCsv} icon={<Download className="size-4" />}>CSV</Button>
-          <Button size="sm" variant="secondary" onClick={() => file.current?.click()} icon={<Upload className="size-4" />}>درآمد</Button>
-          <input ref={file} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void importCsv(f); e.target.value = ''; }} />
-        </div>}
-      >🏫 مراکز</PageTitle>
+      <PageTitle action={<Link to="/admin/centres/new" className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-2xl bg-brand-700 px-4 text-white"><Plus className="size-4" /> نیا</Link>}>مراکز</PageTitle>
 
-      <Card className="grid gap-2 md:grid-cols-4">
-        <input className={inputCls} placeholder="تلاش: نام، ضلع، فون" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className={inputCls} value={status} onChange={(e) => setF('status', e.target.value)}>
-          <option value="">ہر حالت</option><option value="active">فعال</option><option value="pending">زیر غور</option><option value="hidden">چھپا</option>
-        </select>
-        <select className={inputCls} value={type} onChange={(e) => setF('type', e.target.value)}>
-          <option value="">ہر قسم</option>{Object.entries(CENTRE_TYPE_UR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <select className={inputCls} value={fresh} onChange={(e) => setF('fresh', e.target.value)}>
-          <option value="">ہر تصدیق</option><option value="fresh">تازہ</option><option value="stale">پرانی (90+ دن)</option><option value="expired">ختم (180+)</option><option value="unverified">غیر تصدیق شدہ</option>
-        </select>
-      </Card>
-
-      <div className="overflow-x-auto rounded-3xl bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead className="bg-brand-50 text-right">
-            <tr><th className="p-2">نام</th><th className="p-2">قسم</th><th className="p-2">ضلع</th><th className="p-2">فون</th><th className="p-2">تصدیق</th><th className="p-2">حالت</th><th className="p-2">عمل</th></tr>
-          </thead>
-          <tbody>
-            {list.slice(0, 300).map((c) => (
-              <tr key={c.id} className="border-t border-black/5">
-                <td className="p-2"><Link className="text-brand-800 underline" to={`/admin/centres/${encodeURIComponent(c.id)}`}>{c.name_ur}</Link>{c.source === 'facilitator' && <> <Badge tone="warn">فیسلیٹیٹر</Badge></>}</td>
-                <td className="p-2">{CENTRE_TYPE_UR[c.type]}</td>
-                <td className="p-2">{districtByKey(c.district)?.ur ?? c.district}</td>
-                <td className="p-2"><span className="ltr">{c.contact_phone ?? '—'}</span></td>
-                <td className="p-2"><FreshBadge f={freshness(c)} source={c.source} /></td>
-                <td className="p-2"><Badge tone={c.status === 'active' ? 'ok' : c.status === 'pending' ? 'warn' : 'grey'}>{c.status === 'active' ? 'فعال' : c.status === 'pending' ? 'زیر غور' : 'چھپا'}</Badge></td>
-                <td className="whitespace-nowrap p-2">
-                  <button className="min-h-10 rounded-xl px-2 text-emerald-800 hover:bg-emerald-50" onClick={() => verify(c)} title="فون پر تصدیق کے بعد">✅ آج تصدیق</button>
-                  {c.status === 'hidden'
-                    ? <button className="min-h-10 rounded-xl px-2 hover:bg-gray-100" onClick={() => patch(c.id, { status: 'active' })}>👁 دکھائیں</button>
-                    : <button className="min-h-10 rounded-xl px-2 hover:bg-gray-100" onClick={() => patch(c.id, { status: 'hidden' })}>🙈 چھپائیں</button>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {list.length > 300 && <p className="p-2 text-center text-sm text-ink/60">پہلے 300 دکھائے — فلٹر استعمال کریں</p>}
+      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 shadow-sm">
+        {([['pending', 'فون کرنا ہے'], ['active', 'فعال'], ['hidden', 'چھپے']] as const).map(([v, l]) => (
+          <button key={v} onClick={() => setF('status', v)} className={cx('min-h-11 rounded-xl', status === v && 'bg-brand-700 text-white')}>
+            {l} <span className="ltr text-sm opacity-75">{rows.filter((c) => c.status === v).length}</span>
+          </button>
+        ))}
       </div>
-      <p className="text-xs text-ink/50">CSV کالم: <span className="ltr">{COLS.join(', ')}</span> — id خالی ہو تو نیا مرکز بنے گا (زیر غور)۔</p>
+      <input className={inputCls} placeholder="نام، ضلع یا فون" aria-label="تلاش" value={q} onChange={(e) => setQ(e.target.value)} />
+      {status === 'pending' && list.length > 0 && <p className="text-center text-sm text-ink/60">فون کریں، معلومات پوچھیں، پھر «درست ہے» دبائیں۔</p>}
+
+      {list.length === 0 && <Empty emoji="✅">یہاں کچھ نہیں</Empty>}
+      <div className="grid gap-2 md:grid-cols-2">
+        {list.slice(0, limit).map((c) => {
+          const f = freshness(c);
+          return (
+            <div key={c.id} className="rounded-2xl bg-white p-3 shadow-sm">
+              <div className="flex items-center gap-2">
+                <Link className="min-w-0 flex-1" to={`/admin/centres/${encodeURIComponent(c.id)}`}>
+                  <span className="block text-base text-brand-900">{c.name_ur}</span>
+                  <span className="block text-sm text-ink/60">{districtByKey(c.district)?.ur ?? c.district} · {CENTRE_TYPE_UR[c.type]}</span>
+                  <span className={cx('block text-sm', f.state === 'fresh' ? 'text-emerald-800' : 'text-amber-800')}>{c.last_verified ? `تصدیق: ${fmtDate(c.last_verified)}` : 'فون پر تصدیق نہیں ہوئی'}</span>
+                  {c.source === 'facilitator' && <Badge tone="warn">فیسلیٹیٹر نے بھیجا</Badge>}
+                </Link>
+                {c.contact_phone && <a href={telHref(c.contact_phone)} aria-label={`فون کریں ${c.contact_phone}`} className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-700 text-white"><Phone className="size-5" /></a>}
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <Button size="sm" variant="soft" onClick={() => verify(c)}>✅ درست ہے</Button>
+                {c.status === 'hidden'
+                  ? <Button size="sm" variant="ghost" onClick={() => patch(c.id, { status: 'active' })}>دکھائیں</Button>
+                  : <Button size="sm" variant="ghost" onClick={() => patch(c.id, { status: 'hidden' })}>چھپائیں</Button>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {list.length > limit && <Button size="md" variant="secondary" className="w-full" onClick={() => setLimit(limit + 20)}>مزید دکھائیں (<span className="ltr">{list.length - limit}</span>)</Button>}
+
+      <More title="فلٹر اور فائل">
+        <div className="grid gap-2 md:grid-cols-2">
+          <select aria-label="قسم" className={inputCls} value={type} onChange={(e) => setF('type', e.target.value)}>
+            <option value="">ہر قسم</option>{Object.entries(CENTRE_TYPE_UR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <select aria-label="تصدیق" className={inputCls} value={fresh} onChange={(e) => setF('fresh', e.target.value)}>
+            <option value="">ہر تصدیق</option><option value="fresh">تازہ</option><option value="stale">پرانی (90+ دن)</option><option value="expired">ختم (180+)</option><option value="unverified">غیر تصدیق شدہ</option>
+          </select>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={exportCsv} icon={<Download className="size-4" />}>فہرست اتاریں (CSV)</Button>
+          <Button size="sm" variant="secondary" onClick={() => file.current?.click()} icon={<Upload className="size-4" />}>فائل سے شامل کریں</Button>
+          <input ref={file} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void importCsv(f); e.target.value = ''; }} />
+        </div>
+        <p className="break-words text-xs text-ink/50">CSV کالم: <span className="ltr">{COLS.join(', ')}</span> — id خالی ہو تو نیا مرکز بنے گا۔</p>
+      </More>
     </div>
   );
 }

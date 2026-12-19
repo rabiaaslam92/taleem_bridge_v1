@@ -218,7 +218,7 @@ export function migrateGuestTo(learnerId: string, name: string | null) {
   }
   if (st.plan) pushPlan(st.plan, true, st.pathway?.output.confidence === 'low');
   for (const r of st.referrals) {
-    enqueue({ table: 'referrals', kind: 'upsert', row: { id: r.id, code: r.code, learner_id: learnerId, centre_id: r.centre_id.startsWith('nchd') || r.centre_id.startsWith('c-') ? r.centre_id : null, centre_name: r.centre_name, status: r.status, consent_followup: r.consent_followup } });
+    enqueue({ table: 'referrals', kind: 'upsert', row: { id: r.id, code: r.code, learner_id: learnerId, centre_id: r.centre_id || null, centre_name: r.centre_name, status: r.status, consent_followup: r.consent_followup } });
   }
 }
 

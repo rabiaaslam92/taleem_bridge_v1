@@ -1,7 +1,8 @@
 /* FAQ editor — the AI's grounded answers come only from this + rules + centres. */
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Badge, Button, Card, Field, inputCls, PageTitle, Sheet, Spinner } from '../../components/ui';
+import { More } from '../../components/Screen';
+import { Badge, Button, Field, inputCls, PageTitle, Sheet, Spinner } from '../../components/ui';
 import { supabase } from '../../lib/supabase';
 import { toast } from '../../lib/toast';
 
@@ -40,21 +41,16 @@ export default function Faq() {
   const list = rows.filter((r) => !q || `${r.q_ur} ${r.a_ur} ${r.tags.join(' ')}`.includes(q));
   return (
     <div className="space-y-3">
-      <PageTitle sub="جواب صرف تصدیق شدہ حقائق پر — AI انہی سے جواب دیتا ہے" action={<Button size="sm" onClick={() => setEdit({ q_ur: '', a_ur: '', tags: [], active: true })}>➕ نیا سوال</Button>}>❓ عام سوالات</PageTitle>
+      <PageTitle sub="AI انہی سے جواب دیتا ہے" action={<Button size="sm" onClick={() => setEdit({ q_ur: '', a_ur: '', tags: [], active: true })}>➕ نیا</Button>}>سوال جواب</PageTitle>
       <input className={inputCls} placeholder="تلاش" value={q} onChange={(e) => setQ(e.target.value)} />
       {list.map((r) => (
-        <Card key={r.id} className="space-y-1">
-          <div className="flex justify-between gap-2">
-            <strong className="text-brand-900">{r.q_ur}</strong>
-            <span className="flex shrink-0 gap-1">
-              {!r.active && <Badge tone="grey">بند</Badge>}
-              <button className="min-h-10 rounded-xl px-2 hover:bg-gray-100" onClick={() => setEdit(r)}>✏️</button>
-              <button className="min-h-10 rounded-xl px-2 hover:bg-rose-50" onClick={() => del(r.id!)}>🗑</button>
-            </span>
+        <More key={r.id} title={<>{r.q_ur} {!r.active && <Badge tone="grey">بند</Badge>}</>}>
+          <p>{r.a_ur}</p>
+          <div className="flex gap-2">
+            <Button size="sm" variant="soft" onClick={() => setEdit(r)}>✏️ بدلیں</Button>
+            <Button size="sm" variant="ghost" onClick={() => del(r.id!)}>حذف</Button>
           </div>
-          <p className="text-sm">{r.a_ur}</p>
-          <div className="flex flex-wrap gap-1">{r.tags.map((t) => <Badge key={t} tone="grey">{t}</Badge>)}</div>
-        </Card>
+        </More>
       ))}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'سوال میں ترمیم' : 'نیا سوال'}>
         {edit && (
