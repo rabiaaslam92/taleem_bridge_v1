@@ -69,8 +69,6 @@ export default function Speak() {
   const proceed = () => {
     const a = useApp.getState().answers;
     const q = stepQueue(a, true);
-    // if the grade is still unknown, the certificate question may become relevant after she picks it
-    if (q.includes('last_grade') && !q.includes('evidence')) q.splice(q.indexOf('last_grade') + 1, 0, 'evidence');
     sessionStorage.setItem('tb-queue', JSON.stringify(q));
     nav(q.length ? `/intake/${q[0]}?m=1` : '/summary');
   };

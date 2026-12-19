@@ -71,7 +71,7 @@ TaleemBridge is an Urdu-only, voice-first web app that:
 13. **Help** (always visible): call or WhatsApp the facilitator, NCHD HQ, and helplines (15, 1122, 1043, 1099).
 14. **Privacy:** what is stored and why (with audio); download my data; delete everything (two-step confirmation, immediate hard delete; AI audit rows are anonymised).
 
-## 5. Pathway rules (deterministic, versioned `rules-v1.1-2026-12`)
+## 5. Pathway rules (deterministic, versioned `rules-v1.2-2026-12`)
 - **Stages:**
 
   | Stage | Duration |

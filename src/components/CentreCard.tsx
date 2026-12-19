@@ -25,9 +25,10 @@ export function centreSpeech(c: Centre) {
 }
 
 /** Compact list card: picture · name · area · up to 3 tiny tags · call button. Details live on /centres/:id. */
-export function CentreCard({ c, why }: { c: Centre; why?: string[] }) {
+export function CentreCard({ c, why, far }: { c: Centre; why?: string[]; far?: boolean }) {
   const f = freshness(c);
   const tags = [
+    far && '🚌 دور ہے',
     c.is_free && '💰 مفت',
     c.women_only && '👩 صرف خواتین',
     f.state === 'fresh' ? '✅ تصدیق شدہ' : '⚠️ تصدیق باقی',

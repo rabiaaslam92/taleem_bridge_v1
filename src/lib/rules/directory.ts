@@ -1,4 +1,5 @@
 /* Directory ranking + freshness (PRD §5.5, freshness window decision: 90 days stale / 180 days hidden). */
+import { districtByKey } from '../../data/areas.js';
 import type { Barrier, Centre, CentreType, Travel } from './types.js';
 
 export const STALE_DAYS = 90;
@@ -40,9 +41,20 @@ export interface RankContext {
   womenOnly?: boolean;
 }
 
-export interface Ranked { centre: Centre; score: number; why_ur: string[]; fresh: Freshness }
+export interface Ranked { centre: Centre; score: number; why_ur: string[]; fresh: Freshness; far: boolean }
 
 const norm = (s: string) => s.toLowerCase().replace(/[ً-ٰٟ]/g, '').trim();
+
+/** near = in her own area; far = certainly elsewhere. Anything we cannot place is 'unknown', never guessed as far. */
+export function areaMatch(c: Pick<Centre, 'district' | 'area_ur' | 'type'>, district?: string, area?: string): 'near' | 'far' | 'unknown' {
+  if (!district || c.type === 'nchd_office') return 'unknown'; // offices are phone contacts, distance does not matter
+  if (c.district && c.district !== district) return 'far';
+  if (!area || !c.area_ur) return 'unknown';
+  const where = norm(c.area_ur);
+  if (where.includes(norm(area))) return 'near';
+  const known = districtByKey(district)?.subAreas ?? [];
+  return known.includes(area) && known.some((a) => a !== area && where.includes(norm(a))) ? 'far' : 'unknown';
+}
 
 export function rankCentres(all: Centre[], ctx: RankContext, now = new Date()): Ranked[] {
   const tokens = ctx.query ? norm(ctx.query).split(/\s+/).filter((t) => t.length > 1) : [];
@@ -68,7 +80,12 @@ export function rankCentres(all: Centre[], ctx: RankContext, now = new Date()): 
     else if (isHQ) score += 4;
     else if (ctx.district || ctx.province) score -= 30;
 
-    if (ctx.area_text && c.area_ur && norm(c.area_ur).includes(norm(ctx.area_text))) { score += 15; why.push('آپ کے علاقے کے قریب'); }
+    // how far she can go: on foot / home only -> her own area must lead; rickshaw -> strong preference; bus -> mild
+    const place = areaMatch(c, ctx.district, ctx.area_text);
+    const onFoot = ctx.travel === 'walk' || ctx.travel === 'home';
+    if (place === 'near') { score += onFoot ? 75 : ctx.travel === 'rickshaw' ? 30 : 15; why.push('آپ کے علاقے کے قریب'); }
+    const far = onFoot && place === 'far';
+    if (far) score -= 25;
 
     const ti = ctx.types?.indexOf(c.type) ?? -1;
     if (ti >= 0 && c.type !== 'nchd_office') { score += 30 - ti * 3; why.push('آپ کے راستے کے لیے موزوں'); }
@@ -88,7 +105,7 @@ export function rankCentres(all: Centre[], ctx: RankContext, now = new Date()): 
       why.push('آپ کی تلاش سے ملتا ہے');
     }
 
-    out.push({ centre: c, score, why_ur: why, fresh });
+    out.push({ centre: c, score, why_ur: why, fresh, far });
   }
   return out.sort((a, b) => b.score - a.score);
 }

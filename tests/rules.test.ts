@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { STEPS } from '../src/lib/intakeSteps';
 import { decide } from '../src/lib/rules/engine';
 import { buildPlan } from '../src/lib/rules/plan';
 import type { Evidence, Goal, Grade, IntakeAnswers, Reading } from '../src/lib/rules/types';
@@ -32,11 +33,19 @@ describe('rule engine — PRD scenarios', () => {
     expect(keys({ last_grade: 'none', goal: 'matric' })).toEqual(['literacy', 'primary_eq', 'middle_eq', 'matric']);
   });
 
-  it('grade 8 WITHOUT evidence → must get proof first, never one-year matric', () => {
+  it('grade 8, she says the certificate is lost → must get proof first, never one-year matric', () => {
     const out = decide({ last_grade: 'middle', evidence: 'no', goal: 'matric', reading: 'good' });
     expect(out.recommended.stages[0].key).toBe('middle_cert');
     expect(out.one_year_matric_prep_allowed).toBe(false);
     expect(out.next_step_ur).toContain('سرٹیفکیٹ');
+  });
+
+  it('grade 8 is trusted without asking for proof, and the plan mentions it only gently', () => {
+    const out = decide({ last_grade: 'middle', goal: 'matric', reading: 'good' });
+    expect(out.recommended.stages[0].key).toBe('matric_prep');
+    expect(out.confidence).toBe('high');
+    expect(out.honest_notes_ur.join(' ')).toContain('مانگ سکتا ہے');
+    expect(STEPS.some((s) => s.key === 'evidence')).toBe(false);
   });
 
   it('missing answers → low confidence (facilitator review)', () => {
@@ -56,7 +65,7 @@ describe('rule engine — PRD scenarios', () => {
   });
 });
 
-describe('HONESTY RULE (acceptance #10): one-year matric only with grade-8 evidence', () => {
+describe('HONESTY RULE: one-year matric prep only after grade 8, never when she says she has no certificate', () => {
   const grades: Grade[] = ['none', 'some_primary', 'primary', 'middle', 'matric', 'inter'];
   const evidences: Evidence[] = ['yes', 'no', 'unsure'];
   const readings: Reading[] = ['low', 'some', 'good'];
@@ -69,7 +78,7 @@ describe('HONESTY RULE (acceptance #10): one-year matric only with grade-8 evide
       const hasPrep = out.recommended.stages.some((s) => s.key === 'matric_prep') || out.alternative?.stages.some((s) => s.key === 'matric_prep');
       if (hasPrep) {
         expect(g).toBe('middle');
-        expect(e).toBe('yes');
+        expect(e).not.toBe('no');
         expect(out.honest_notes_ur.join(' ')).toContain('ضمانت نہیں');
       }
       // no screen text may promise a guaranteed matric

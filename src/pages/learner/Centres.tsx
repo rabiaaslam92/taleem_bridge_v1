@@ -79,7 +79,7 @@ export default function Centres() {
       </div>
 
       <More title={<span className="flex items-center gap-2"><Search className="size-5" /> {dName ? `علاقہ: ${dName}` : 'علاقہ چنیں یا تلاش کریں'}</span>} open={!district}>
-        <AreaPicker compact province={province} district={district} onChange={(v) => { setAnswers(v); setAi(null); }} />
+        <AreaPicker compact province={province} district={district} area={answers.area_text} onChange={(v) => { setAnswers(v); setAi(null); }} />
         <div className="flex gap-2">
           <input className={inputCls} value={query} onChange={(e) => { setQuery(e.target.value); setAi(null); }} onKeyDown={(e) => e.key === 'Enter' && smartSearch()} placeholder="مثلاً: سلائی، مفت…" maxLength={200} />
           <Button size="md" onClick={() => smartSearch()} loading={aiBusy} aria-label="تلاش" icon={<Search className="size-5" />} />
@@ -108,6 +108,9 @@ export default function Centres() {
 
       {!ai && !loading && (
         <div className="space-y-2">
+          {answers.travel === 'home' && hasLocal && (
+            <Link to="/learn" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-brand-50 text-brand-900"><Video className="size-5" /> گھر سے سیکھیں</Link>
+          )}
           {district && !hasLocal && fallbackOffice && (
             <div className="space-y-2 rounded-3xl bg-amber-50 p-3">
               <p className="text-center">ابھی یہاں مرکز درج نہیں۔ یہ دفتر قریبی مرکز بتائے گا:</p>
@@ -117,7 +120,7 @@ export default function Centres() {
           )}
           {(() => {
             const list = ranked.filter((r) => r.centre.id !== (district && !hasLocal ? fallbackOffice?.id : ''));
-            const cards = list.slice(0, limit).map((r) => <CentreCard key={r.centre.id} c={r.centre} />);
+            const cards = list.slice(0, limit).map((r) => <CentreCard key={r.centre.id} c={r.centre} far={r.far} />);
             const more = list.length > limit && <Button variant="soft" className="w-full" onClick={() => setLimit(limit + 10)}>مزید دکھائیں</Button>;
             // nothing local: keep other districts out of the way
             if (district && !hasLocal && fallbackOffice) return <More title="دوسرے اضلاع">{cards}{more}</More>;

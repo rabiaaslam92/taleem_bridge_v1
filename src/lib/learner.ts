@@ -14,7 +14,7 @@ const S = () => useApp.getState();
 const online = () => S().mode !== 'guest' && !!S().learnerId && !!supabase;
 
 export function logEvent(event: string, props: Record<string, unknown> = {}) {
-  if (!supabase) return;
+  if (!supabase || S().adult === false) return; // under 18: nothing is recorded
   enqueue({
     table: 'events',
     kind: 'insert',

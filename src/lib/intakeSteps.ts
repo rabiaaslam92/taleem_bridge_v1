@@ -13,8 +13,6 @@ export interface StepDef {
   done: (a: IntakeAnswers) => boolean;
 }
 
-const GRADE_RANK: Record<string, number> = { none: 0, some_primary: 1, primary: 2, middle: 3, matric: 4, inter: 5 };
-
 export const STEPS: StepDef[] = [
   {
     key: 'last_grade',
@@ -23,14 +21,8 @@ export const STEPS: StepDef[] = [
     why_ur: 'اس سے ہم آپ کے لیے صحیح شروعات چن سکیں گے۔',
     done: (a) => !!a.last_grade,
   },
-  {
-    key: 'evidence',
-    title_ur: 'سرٹیفکیٹ ہے؟',
-    q_ur: 'کیا آپ کے پاس اس جماعت کا سرٹیفکیٹ یا رزلٹ کارڈ ہے؟',
-    why_ur: 'آگے داخلے کے لیے اکثر پچھلی جماعت کا ثبوت مانگا جاتا ہے۔',
-    show: (a) => (GRADE_RANK[a.last_grade ?? ''] ?? 0) >= 2,
-    done: (a) => !!a.evidence,
-  },
+  // No "do you have a certificate?" step: we trust what she says. If she mentions by herself
+  // that it is lost, the rules help her get a copy first.
   {
     key: 'reading',
     title_ur: 'پڑھنا لکھنا کیسا ہے؟',

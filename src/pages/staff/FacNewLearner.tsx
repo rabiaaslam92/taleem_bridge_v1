@@ -69,7 +69,7 @@ export default function FacNewLearner() {
         <Toggle checked={c.referral} onChange={(v) => setC({ ...c, referral: v })} label="مرکز سے جوڑنا اور بعد میں حال پوچھنا" />
         {hasPhone && <Toggle checked={c.keepPhone} onChange={(v) => setC({ ...c, keepPhone: v })} label="اسی نمبر پر فالو اپ کی اجازت" />}
       </Card>
-      {!c.adult && <p className="text-sm text-rose-800">18 سال سے کم عمر طالبات رجسٹر نہیں ہوتیں — انہیں اسکول / NCHD پروگرام کی رہنمائی دیں۔</p>}
+      {!c.adult && <p className="text-sm text-rose-800">18 سال سے کم عمر طالبات رجسٹر نہیں ہوتیں — انہیں ویڈیو اسباق دکھائیں، اور اسکول / NCHD پروگرام کی رہنمائی دیں۔</p>}
       <Button className="w-full" size="md" disabled={!ok} loading={busy} onClick={go}>رجسٹر کریں اور انٹیک شروع کریں</Button>
     </div>
   );

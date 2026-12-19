@@ -1,15 +1,19 @@
 import { CalendarDays, ChevronLeft, Download, Printer, Save } from 'lucide-react';
 import { More, Screen } from '../../components/Screen';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import { GuideCard } from '../../components/GuideCard';
 import { Link, Navigate } from 'react-router-dom';
-import { Badge, Button, cx, fmtDate } from '../../components/ui';
+import { Badge, Button, cx, fmtDate, Spinner } from '../../components/ui';
 import { NCHD_HQ } from '../../data/nchdOffices';
+import { useCentres } from '../../lib/centres';
+import { CALL_CENTRE_STEP } from '../../lib/rules/engine';
+import { buildGuide, type Guide } from '../../lib/rules/guide';
 import { logEvent, toggleMilestone } from '../../lib/learner';
 import type { Plan as PlanT } from '../../lib/rules/types';
 import { isDemo } from '../../lib/supabase';
 import { useApp } from '../../store/app';
 
-function planHtml(plan: PlanT, title: string, next: string): string {
+function planHtml(plan: PlanT, title: string, next: string, g: Guide): string {
   const esc = (s: string) => s.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]!);
   const q = plan.quarters
     .map((x) => `<section><h2>سہ ماہی ${x.q} — ${esc(x.months_ur)}: ${esc(x.title_ur)}</h2><ul>${x.milestones.map((m) => `<li>${plan.progress[m.id] ? '☑' : '☐'} ${esc(m.text_ur)}</li>`).join('')}</ul></section>`)
@@ -18,22 +22,30 @@ function planHtml(plan: PlanT, title: string, next: string): string {
 <title>میری تعلیم کا پلان</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@700&display=swap">
 <style>body{font-family:"Jameel Noori Nastaleeq","Noto Nastaliq Urdu",serif;line-height:2.3;max-width:720px;margin:auto;padding:16px;color:#1f2937}h1{color:#0f766e}section{border:1px solid #ccc;border-radius:12px;padding:8px 16px;margin:12px 0}ul{list-style:none;padding:0}.note{background:#fef3c7;padding:8px 16px;border-radius:12px}</style></head>
-<body><h1>📅 میری تعلیم کا پلان</h1><p>${esc(title)}</p><p><b>اس ہفتے کا قدم:</b> ${esc(next)}</p>${q}
+<body><h1>📅 میری تعلیم کا پلان</h1><p>${esc(title)}</p>
+<section><h2>کہاں جانا ہے؟</h2><p>${esc([g.where_ur, g.area_ur, ...g.tags_ur].filter(Boolean).join(' · '))}</p>${g.centre?.contact_phone ? `<p>فون: <span dir="ltr">${esc(g.centre.contact_phone)}</span></p>` : ''}
+<h2>کیوں؟</h2><ul>${g.why_ur.map((w) => `<li>✓ ${esc(w)}</li>`).join('')}</ul><h2>کیا کرنا ہے؟</h2><p>${esc(next)}</p></section>${q}
 ${plan.tips_ur.length ? `<h2>مشورے</h2><ul>${plan.tips_ur.map((t) => `<li>💡 ${esc(t)}</li>`).join('')}</ul>` : ''}
 <p class="note">${esc(plan.honest_note_ur)}</p><p>مدد کے لیے: NCHD ${NCHD_HQ.phone} — تعلیم برِج</p></body></html>`;
 }
 
 export default function Plan() {
-  const { plan, pathway, mode, learnerName } = useApp();
+  const { plan, pathway, mode, learnerName, answers } = useApp();
+  const { items, loading } = useCentres();
+  const guide = useMemo(() => (pathway ? buildGuide(pathway.output, answers, items) : null), [pathway, answers, items]);
   useEffect(() => { logEvent('plan_viewed'); }, []);
-  if (!plan || !pathway) return <Navigate to="/summary" replace />;
+  if (!plan || !pathway || !guide) return <Navigate to="/summary" replace />;
 
   const all = plan.quarters.flatMap((q) => q.milestones);
   const done = all.filter((m) => plan.progress[m.id]).length;
   const pct = Math.round((done / Math.max(1, all.length)) * 100);
 
+  // a step set by a facilitator, or by her own situation (e.g. talk to family first), wins over the general one
+  const special = plan.status !== 'draft' || (plan.weekly_step_ur !== CALL_CENTRE_STEP && guide.kind !== 'school' && guide.kind !== 'home');
+  const step = special ? plan.weekly_step_ur.replace(/^اس ہفتے:\s*/, '') : guide.todo_ur;
+
   const download = () => {
-    const blob = new Blob([planHtml(plan, pathway.output.recommended.title_ur, plan.weekly_step_ur)], { type: 'text/html;charset=utf-8' });
+    const blob = new Blob([planHtml(plan, pathway.output.recommended.title_ur, step, guide)], { type: 'text/html;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'meri-taleem-ka-plan.html';
@@ -42,7 +54,9 @@ export default function Plan() {
     logEvent('plan_downloaded');
   };
 
-  const say = `میرا پلان۔ اس ہفتے: ${plan.weekly_step_ur}۔ ${plan.quarters.map((q) => `سہ ماہی ${q.q}، ${q.months_ur}: ${q.milestones.map((m) => m.text_ur).join('، ')}`).join('۔ ')}`;
+  // spoken: where, why, what to do, then only the part of the year she is in now
+  const now = plan.quarters.find((q) => q.milestones.some((m) => !plan.progress[m.id])) ?? plan.quarters[0];
+  const say = `${special ? guide.say_ur.replace(guide.todo_ur, step) : guide.say_ur} پھر ${now.months_ur} میں: ${now.milestones.map((m) => m.text_ur).join('، ')}۔`;
 
   return (
     <Screen icon={CalendarDays} title="میرا پلان" say={say}>
@@ -58,17 +72,14 @@ export default function Plan() {
         <p className="text-center"><Badge tone="warn">معاون کا جائزہ باقی</Badge></p>
       ) : null}
 
+      {loading ? <Spinner label="آپ کی جگہ ڈھونڈ رہے ہیں…" /> : <GuideCard g={guide} step={step} />}
+
       <div className="no-print rounded-3xl bg-white p-4 shadow-sm">
         <div className="mb-2 flex items-center justify-between"><span>پیش رفت</span><span className="ltr text-lg">{pct}%</span></div>
         <div className="h-4 overflow-hidden rounded-full bg-brand-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${pct}%` }} />
         </div>
         {done > 0 && <p className="mt-1 text-center text-brand-800">شاباش! 🌱</p>}
-      </div>
-
-      <div className="rounded-3xl border-2 border-brand-700 bg-white p-4 text-center">
-        <div className="text-sm text-brand-800">اس ہفتے</div>
-        <p className="text-lg">{plan.weekly_step_ur.replace(/^اس ہفتے:\s*/, '')}</p>
       </div>
 
       {plan.review_note && <p className="rounded-2xl bg-brand-50 p-3">🧑‍🏫 {plan.review_note}</p>}

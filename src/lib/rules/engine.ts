@@ -5,6 +5,9 @@ import type {
   CentreType, Grade, IntakeAnswers, Pathway, PathwayStage, RuleOutput, StageKey,
 } from './types.js';
 
+/** The general first step; the plan page swaps it for the actual centre's name. */
+export const CALL_CENTRE_STEP = 'اس ہفتے: "قریبی مراکز" میں سے ایک مرکز کو فون کریں، یا فیسلیٹیٹر سے مدد لیں۔';
+
 const GRADE_RANK: Record<Grade, number> = { none: 0, some_primary: 1, primary: 2, middle: 3, matric: 4, inter: 5 };
 
 const GRADE_WHY: Record<Grade, string> = {
@@ -50,8 +53,9 @@ function academicLadder(grade: Grade, reading: string, evidence: string): StageK
     case 'primary':
       return reading === 'good' ? ['middle_eq', 'matric'] : ['literacy', 'middle_eq', 'matric'];
     case 'middle':
-      if (evidence === 'yes') return reading === 'low' ? ['literacy', 'matric_prep'] : ['matric_prep'];
-      return ['middle_cert', 'matric'];
+      // she is trusted; only when she says herself that she has no certificate do we help her get one first
+      if (evidence === 'no') return ['middle_cert', 'matric'];
+      return reading === 'low' ? ['literacy', 'matric_prep'] : ['matric_prep'];
     case 'matric':
       return ['inter'];
     case 'inter':
@@ -73,14 +77,13 @@ export function decide(a: IntakeAnswers): RuleOutput {
   const slow = a.study_time === 'lt3';
 
   if (rank >= 3 && reading === 'low') lowReasons.push('تعلیم کا درجہ اور پڑھنے کی مشکل آپس میں میل نہیں کھاتے');
-  if (grade === 'middle' && evidence === 'unsure') lowReasons.push('آٹھویں کے ثبوت کا یقین نہیں');
 
   const why: string[] = [GRADE_WHY[grade]];
   if (reading === 'low' && rank <= 2) why.push('پڑھنے لکھنے میں ابھی مشکل ہوتی ہے، اس لیے پہلے مختصر خواندگی کورس سب سے آسان قدم ہے۔');
   if (reading === 'good' && grade === 'primary') why.push('آپ آسانی سے پڑھ لیتی ہیں، اس لیے آپ براہ راست مڈل برابری شروع کر سکتی ہیں۔');
 
   const ladder = academicLadder(grade, reading, evidence);
-  const oneYearAllowed = grade === 'middle' && evidence === 'yes';
+  const oneYearAllowed = grade === 'middle' && evidence !== 'no';
   const wantsSkill = goal === 'skill' || goal === 'job';
   const canTakeParallelSkill = !slow && rank >= 1;
 
@@ -130,7 +133,7 @@ export function decide(a: IntakeAnswers): RuleOutput {
   } else {
     // matric / further for learners below matric
     why.push(goal === 'matric' ? 'آپ کا مقصد میٹرک ہے۔' : 'آپ آگے پڑھنا چاہتی ہیں۔');
-    if (oneYearAllowed) why.push('آپ کے پاس آٹھویں کا ثبوت ہے، اس لیے ایک سالہ میٹرک تیاری ممکن ہے۔');
+    if (oneYearAllowed) why.push('آپ آٹھویں تک پڑھ چکی ہیں، اس لیے ایک سالہ میٹرک تیاری ممکن ہے۔');
     else if (grade === 'middle') why.push('میٹرک داخلے کے لیے پہلے آٹھویں جماعت کا ثبوت چاہیے۔');
     recommended = academic(true);
     alternative = pathway('skill', 'ہنر اور روزگار کا راستہ', [
@@ -146,6 +149,7 @@ export function decide(a: IntakeAnswers): RuleOutput {
   const showsMatric = recommended.stages.some((s) => s.key === 'matric' || s.key === 'matric_prep');
   if (oneYearAllowed && showsMatric) {
     honest.push('یہ ایک سال کی میٹرک "تیاری" کا پلان ہے، میٹرک پاس کرنے کی ضمانت نہیں۔ داخلے اور امتحان کی تاریخیں ادارے یا بورڈ طے کرتے ہیں۔');
+    if (evidence !== 'yes') honest.push('داخلے کے وقت ادارہ آٹھویں کی سند مانگ سکتا ہے۔ نہ ہو تو پرانے اسکول سے پوچھ لیں۔');
   } else if (goal === 'matric' || showsMatric) {
     honest.push('ایک سال میں میٹرک کا وعدہ کرنا درست نہیں۔ آٹھویں جماعت کے ثبوت کے بغیر میٹرک تک پہنچنے میں زیادہ وقت لگتا ہے، اور ہم آپ کو سچا راستہ بتا رہے ہیں۔');
   }
@@ -189,7 +193,7 @@ export function decide(a: IntakeAnswers): RuleOutput {
   if (barriers.includes('permission')) next_step_ur = 'اس ہفتے: گھر والوں کو اپنا پلان دکھائیں اور ان سے بات کریں۔ چاہیں تو فیسلیٹیٹر مدد کر سکتی ہے۔';
   else if (recommended.stages[0]?.key === 'middle_cert') next_step_ur = 'اس ہفتے: اپنے پرانے اسکول سے آٹھویں کا سرٹیفکیٹ یا رزلٹ کارڈ مانگیں۔';
   else if (a.travel === 'home') next_step_ur = 'اس ہفتے: "ابھی سیکھیں" میں پہلا ویڈیو سبق دیکھیں، اور NCHD دفتر کو فون کر کے گھر کے قریب سیکھنے کا پوچھیں۔';
-  else next_step_ur = 'اس ہفتے: "قریبی مراکز" میں سے ایک مرکز کو فون کریں، یا فیسلیٹیٹر سے مدد لیں۔';
+  else next_step_ur = CALL_CENTRE_STEP;
 
   // ---------- which centres to show first ----------
   const types: CentreType[] = [];

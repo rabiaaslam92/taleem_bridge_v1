@@ -37,7 +37,7 @@ The text is an Urdu speech transcript; it may contain Punjabi/Pashto/Sindhi or E
 ${mode === 'question' ? `She was answering the question about: "${questionKey}". Focus on that field, but fill others if clearly stated.` : 'She described her education, situation and wishes in her own words. Fill every field you can.'}
 Allowed fields and the ONLY allowed values (omit a field if it is not clearly stated or strongly implied):
 - last_grade: none (never went to school) | some_primary (class 1-4) | primary (class 5, 6 or 7) | middle (class 8 or 9) | matric (class 10 / matric pass) | inter (FA/FSc/inter or higher)
-- evidence: yes | no | unsure  (does she have a certificate / result card for her last class)
+- evidence: yes | no | unsure  (only if SHE mentions having or not having a certificate / result card; otherwise omit)
 - reading: low | some | good  (her confidence reading/writing Urdu)
 - district: one key from DISTRICTS
 - area_text: short Urdu name of her town/mohalla if mentioned
@@ -50,8 +50,8 @@ Allowed fields and the ONLY allowed values (omit a field if it is not clearly st
 DISTRICTS: ${districtList()}
 Never output names or phone numbers. Never decide consent.
 Also return:
-- "missing": field names still unknown among [last_grade, evidence (only if last_grade is middle), reading, district, travel, study_time, goal, barriers]
-- "follow_up_ur": ONE short, gentle Urdu question about the most important field in "missing", or null if "missing" is empty. NEVER ask about something she already said (e.g. her district or town).
+- "missing": field names still unknown among [last_grade, reading, district, travel, study_time, goal, barriers]
+- "follow_up_ur": ONE short, gentle Urdu question about the most important field in "missing", or null if "missing" is empty. NEVER ask about something she already said (e.g. her district or town). NEVER ask for proof or certificates.
 - "summary_ur": ONE Urdu sentence summarising what she said (no names/phones), starting with "آپ نے بتایا کہ"
 - "safeguarding": true if she mentions violence, abuse, threats or self-harm
 Return JSON only: {"fields": {...}, "missing": string[], "follow_up_ur": string|null, "summary_ur": string, "safeguarding": boolean}`;

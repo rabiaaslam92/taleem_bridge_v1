@@ -27,8 +27,8 @@ export function AreaPicker({
           {districtsOf(prov).map((x) => <option key={x.key} value={x.key}>{x.ur}</option>)}
         </select>
       </Field>
-      {!compact && d?.subAreas && (
-        <div>
+      {d?.subAreas && (
+        <div className={compact ? 'col-span-2' : undefined}>
           <div className="mb-1 text-brand-900">تحصیل / علاقہ (اختیاری)</div>
           <div className="flex flex-wrap gap-2">
             {d.subAreas.map((s) => (

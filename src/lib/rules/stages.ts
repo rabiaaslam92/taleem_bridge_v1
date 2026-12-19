@@ -2,7 +2,7 @@
  * Durations are realistic ranges, never promises. Change => bump RULE_VERSION and re-run tests. */
 import type { StageDef, StageKey } from './types.js';
 
-export const RULE_VERSION = 'rules-v1.1-2026-12';
+export const RULE_VERSION = 'rules-v1.2-2026-12';
 
 export const STAGES: Record<StageKey, StageDef> = {
   literacy: {
@@ -85,7 +85,7 @@ export const STAGES: Record<StageKey, StageDef> = {
     title_ur: 'ایک سالہ میٹرک امتحان کی تیاری',
     short_ur: 'میٹرک تیاری',
     description_ur:
-      'آٹھویں جماعت کا ثبوت ہونے پر ایک سال میں میٹرک امتحان کی تیاری۔ یہ تیاری ہے، میٹرک پاس کرنے کی ضمانت نہیں۔',
+      'آٹھویں جماعت کے بعد ایک سال میں میٹرک امتحان کی تیاری۔ یہ تیاری ہے، میٹرک پاس کرنے کی ضمانت نہیں۔',
     months: [12, 12],
     centre_types: ['open_school', 'nfe'],
     milestones_ur: [

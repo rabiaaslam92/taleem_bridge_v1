@@ -54,7 +54,7 @@ function Route({ a }: { a: IntakeAnswers }) {
 export default function Rules() {
   const [tab, setTab] = useState<Tab>('stages');
   const [grade, setGrade] = useState<Grade>('middle');
-  const [t, setT] = useState<IntakeAnswers>({ last_grade: 'middle', evidence: 'yes', goal: 'matric', study_time: '3to6', reading: 'some', barriers: [] });
+  const [t, setT] = useState<IntakeAnswers>({ last_grade: 'middle', goal: 'matric', study_time: '3to6', reading: 'some', barriers: [] });
   const out = useMemo(() => decide(t), [t]);
   const set = (k: keyof IntakeAnswers) => (v: string) => setT({ ...t, [k]: v });
 
@@ -98,17 +98,17 @@ export default function Rules() {
 
       {tab === 'matrix' && (
         <Card className="space-y-3">
-          <p className="text-sm text-ink/60">جماعت چنیں — ہر مقصد کے لیے تجویز کردہ راستہ (فرض: سند موجود، ہفتے میں 3–6 گھنٹے)</p>
+          <p className="text-sm text-ink/60">جماعت چنیں — ہر مقصد کے لیے تجویز کردہ راستہ (ہفتے میں 3–6 گھنٹے)</p>
           <Chips opts={GRADE_OPTIONS} value={grade} onChange={setGrade} />
           <ul className="divide-y divide-black/5">
             {GOAL_OPTIONS.map((g) => (
               <li key={g.value} className="space-y-1 py-3">
                 <div className="text-brand-900">{g.emoji} {g.ur}</div>
-                <Route a={{ last_grade: grade, goal: g.value, evidence: 'yes', study_time: '3to6' }} />
+                <Route a={{ last_grade: grade, goal: g.value, study_time: '3to6' }} />
               </li>
             ))}
           </ul>
-          <p className="text-xs text-ink/50">«1 سال» = ایک سال میں میٹرک کی تیاری کی اجازت (صرف مڈل پاس + سند کے ساتھ)۔</p>
+          <p className="text-xs text-ink/50">«1 سال» = ایک سال میں میٹرک کی تیاری کی اجازت (صرف آٹھویں کے بعد)۔</p>
         </Card>
       )}
 
