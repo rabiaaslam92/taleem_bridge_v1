@@ -89,18 +89,27 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [open, onClose]);
+  // the page behind must not scroll while a popup is open
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => { root.style.overflow = before; };
+  }, [open]);
   if (!open) return null;
   // portal to <body>: the sticky header's backdrop-blur would otherwise trap this fixed overlay inside the header
   return createPortal(
     <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="rise max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-cream p-5 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-xl text-brand-900">{title}</h2>
-          <button onClick={onClose} className="grid size-11 place-items-center rounded-full hover:bg-black/5" aria-label="بند کریں">
+      {/* % of the overlay, not vh: vh ignores the phone browser's own bars, which pushed the title off the top */}
+      <div className="rise flex max-h-[92%] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-cream sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-black/5 px-5 pt-3 pb-1">
+          <h2 className="text-xl leading-[2.3] text-brand-900">{title}</h2>
+          <button onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-black/5" aria-label="بند کریں">
             <X className="size-6" />
           </button>
         </div>
-        {children}
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-3 pb-6">{children}</div>
       </div>
     </div>,
     document.body,

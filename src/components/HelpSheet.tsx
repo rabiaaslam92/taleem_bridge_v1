@@ -79,12 +79,12 @@ export function HelpContent({ onDone }: { onDone?: () => void }) {
       )}
 
       <Card>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div>NCHD ہیڈ آفس (خواندگی پروگرام)</div>
             <div className="text-sm text-ink/60">{NCHD_HQ.hours_ur}</div>
           </div>
-          <a href={telHref(NCHD_HQ.phone)} className="flex min-h-12 items-center gap-2 rounded-2xl bg-brand-50 px-3 text-brand-900">
+          <a href={telHref(NCHD_HQ.phone)} className="flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl bg-brand-50 px-3 text-brand-900">
             <Phone className="size-4" /> <Ltr>{NCHD_HQ.phone}</Ltr>
           </a>
         </div>
@@ -96,7 +96,7 @@ export function HelpContent({ onDone }: { onDone?: () => void }) {
           {HELPLINES.map((h) => (
             <li key={h.id} className="flex items-center justify-between gap-2">
               <span>{h.ur} <span className="text-sm text-ink/60">— {h.note_ur}</span></span>
-              <a href={telHref(h.number)} className="min-h-11 rounded-xl bg-white px-3 leading-[2.75rem] text-rose-800"><Ltr>{h.number}</Ltr></a>
+              <a href={telHref(h.number)} className="min-h-11 shrink-0 rounded-xl bg-white px-3 leading-[2.75rem] text-rose-800"><Ltr>{h.number}</Ltr></a>
             </li>
           ))}
         </ul>
@@ -109,7 +109,7 @@ export function HelpSheet() {
   const open = useApp((s) => s.helpOpen);
   const set = useApp((s) => s.set);
   return (
-    <Sheet open={open} onClose={() => set({ helpOpen: false })} title="🤝 مدد لیں — فیسلیٹیٹر سے بات کریں">
+    <Sheet open={open} onClose={() => set({ helpOpen: false })} title="🤝 مدد لیں">
       <HelpContent onDone={() => set({ helpOpen: false })} />
     </Sheet>
   );
