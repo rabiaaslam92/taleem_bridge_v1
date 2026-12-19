@@ -10,3 +10,5 @@ dev-dist
 .vercel
 .env*
 !.env.example
+
+*.mpeg

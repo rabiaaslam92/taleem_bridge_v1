@@ -6,3 +6,5 @@ dist
 dev-dist
 *.log
 workflows
+
+*.mpeg
