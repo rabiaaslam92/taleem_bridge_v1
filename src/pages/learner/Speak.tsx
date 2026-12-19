@@ -103,7 +103,7 @@ export default function Speak() {
       {(typeMode || text) && !res && (
         <div className="space-y-2">
           {!typeMode && <div className="text-center text-sm text-ink/60">ہم نے یہ سنا (ٹھیک کر سکتی ہیں):</div>}
-          <textarea className={`${inputCls} min-h-40`} value={text} onChange={(e) => setText(e.target.value)} maxLength={3000} dir="auto" placeholder={"میں نے … جماعت تک پڑھا…\nیا رومن میں:\nmain 5vi tak parhi hun…"} aria-label="اپنے بارے میں لکھیں" />
+          <textarea className={`${inputCls} min-h-40`} value={text} onChange={(e) => setText(e.target.value)} maxLength={3000} dir={text ? 'auto' : 'rtl'} placeholder={"میں نے … جماعت تک پڑھا…\nیا رومن میں:\nmain 5vi tak parhi hun…"} aria-label="اپنے بارے میں لکھیں" />
           <Button className="w-full text-xl" loading={busy} disabled={text.trim().length < 5} onClick={() => process(text)} icon={<Sparkles className="size-5" />}>
             فارم بھریں
           </Button>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FAQ_SEED } from '../src/data/faq';
+import { searchApp } from '../src/lib/siteSearch';
 import { extractLocal, matchFaq } from '../src/lib/rules/localNlp';
 import { romanToUrdu } from '../src/lib/rules/roman';
 import { isSafeguardingConcern } from '../src/lib/rules/safety';
@@ -35,4 +36,9 @@ describe('Roman Urdu without AI', () => {
     expect(extractLocal('میں دیر سے آتی ہوں').district).toBeUndefined();
     expect(extractLocal('میں راولپنڈی میں رہتی ہوں').district).toBe('rawalpindi');
   });
+});
+
+describe('app search in Roman Urdu', () => {
+  it.each([['aaj ka sbq', 'lesson'], ['qreeb mrkz kahan he', 'centres'], ['mdd chahye', 'help'], ['school kdhr he', 'centres'], ['mera plan dikhao', 'plan']])(
+    '%s', (q, id) => expect(searchApp(q, FAQ_SEED)[0]).toMatchObject({ kind: 'go', id }));
 });

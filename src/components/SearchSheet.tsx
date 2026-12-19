@@ -39,6 +39,7 @@ export function SearchSheet({ open, onClose }: { open: boolean; onClose: () => v
         <div className="space-y-2">
           <input
             autoFocus
+            dir={q ? 'auto' : 'rtl'}
             value={q}
             onChange={(e) => { setQ(e.target.value); setOpenFaq(null); }}
             onKeyDown={(e) => { if (e.key === 'Enter' && hits[0]?.kind === 'go') go(hits[0], 'tap'); }}

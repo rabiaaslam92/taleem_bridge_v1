@@ -55,7 +55,7 @@ const WORDS: Record<string, string> = {
   'آدھا': 'adha aadha',
   'ایک': 'ek aik aek', 'دو': 'do', 'تین': 'teen tin', 'چار': 'char chaar', 'پانچ': 'panch paanch', 'چھ': 'chay chhe', 'سات': 'sat saat', 'آٹھ': 'aath ath aat', 'نو': 'nau', 'دس': 'das dus',
   // places and help
-  'مرکز': 'markaz mrkz markz center centre senter', 'مدد': 'madad maddad help', 'داخلہ': 'dakhla dakhila daakhla admission', 'کاغذات': 'kaghzat kagzat kaghazat documents',
+  'مرکز': 'markaz mrkz markz center centre senter', 'مدد': 'madad maddad mdd mdad help', 'داخلہ': 'dakhla dakhila daakhla admission', 'کاغذات': 'kaghzat kagzat kaghazat documents',
   'خواندگی': 'khwandgi khawandgi', 'عمر': 'umar umer umr', 'مفت': 'muft free', 'خواتین': 'khawateen khwateen', 
   'راولپنڈی': 'pindi rwp pindhi rawlpindi ralpindi rwalpindi rawalpndi pindy', 'لاہور': 'lhr lahor lahur lhore', 'اسلام آباد': 'isb islmabad islamabd',
   'کراچی': 'krachi karachy khi', 'ملتان': 'mltan multaan', 'پشاور': 'peshawer pishawar pshawar', 'فیصل آباد': 'faislabad fsd feslabad',
@@ -74,6 +74,7 @@ const bones = (w: string) => light(w).replace(/(?!^)[aeiou]/g, '');
 const exact = new Map<string, string>();
 const even = new Map<string, string | null>(); // null = two different words share this key, so it is not used
 const bone = new Map<string, string | null>();
+const bare = new Map<string, string | null>(); // 3-consonant skeletons, only for words typed without vowels ("sbq", "mrkz")
 const put = (m: Map<string, string | null>, k: string, ur: string) => m.set(k, m.has(k) && m.get(k) !== ur ? null : ur);
 
 // district names that are also everyday words are left out
@@ -84,11 +85,12 @@ for (const [ur, list] of Object.entries(WORDS)) {
     exact.set(w, ur);
     put(even, light(w), ur);
     if (bones(w).length >= 4) put(bone, bones(w), ur);
+    if (bones(w).length === 3) put(bare, bones(w), ur);
   }
 }
 
 const lookup = (w: string): string | undefined =>
-  exact.get(w) ?? even.get(light(w)) ?? (bones(w).length >= 4 ? bone.get(bones(w)) : undefined) ?? undefined;
+  exact.get(w) ?? even.get(light(w)) ?? (bones(w).length >= 4 ? bone.get(bones(w)) : /[aeiou]/.test(w) ? undefined : bare.get(bones(w))) ?? undefined;
 
 export const hasRoman = (s: string) => /[a-z]{2}/i.test(s);
 

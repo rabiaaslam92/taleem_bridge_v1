@@ -96,7 +96,7 @@ export default function Ask() {
       <div className="space-y-3">
         {msgs.map((m, i) => (
           <div key={i} className="space-y-2">
-            <div className="mr-8 rounded-3xl rounded-tr-md bg-brand-700 p-3 text-white">{m.q}</div>
+            <div className="mr-8 rounded-3xl rounded-tr-md bg-brand-700 p-3 text-white" dir="auto">{m.q}</div>
             {m.loading && <Card className="ml-8 animate-pulse">جواب ڈھونڈ رہے ہیں…</Card>}
             {m.safeguarding && (
               <Card tone="rose" className="ml-2 space-y-2">
@@ -138,7 +138,7 @@ export default function Ask() {
 
       <div className="sticky bottom-24 space-y-2 rounded-3xl bg-cream/95 p-2 backdrop-blur">
         <div className="flex gap-2">
-          <input dir="auto" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send(q)} placeholder="اردو یا Roman میں لکھیں…" maxLength={500} />
+          <input dir={q ? 'auto' : 'rtl'} className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send(q)} placeholder="اردو یا رومن میں لکھیں…" maxLength={500} />
           <Button size="md" onClick={() => send(q)} aria-label="بھیجیں" icon={<Send className="size-5" />} />
         </div>
         {aiOk && canRecord() && <MicButton onText={send} label="بول کر پوچھیں" />}

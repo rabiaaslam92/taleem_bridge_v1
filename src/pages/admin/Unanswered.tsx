@@ -61,7 +61,7 @@ export default function Unanswered() {
       </div>
       {!rows ? <Spinner /> : rows.length === 0 ? <Empty emoji="✅">کوئی سوال نہیں</Empty> : rows.map((r) => (
         <Card key={r.id} className="flex flex-wrap items-center justify-between gap-2">
-          <div>{r.question}<div className="text-xs text-ink/50">{districtByKey(r.district ?? '')?.ur ?? ''} · {ago(r.created_at)}</div></div>
+          <div><div dir="auto" className="text-right">{r.question}</div><div className="text-xs text-ink/50">{districtByKey(r.district ?? '')?.ur ?? ''} · {ago(r.created_at)}</div></div>
           {status === 'open' && (
             <div className="flex gap-1 text-sm">
               <Link to={faqLink(r.question)} onClick={() => set(r.id, 'answered')} className="inline-flex min-h-10 items-center rounded-xl bg-brand-50 px-2">✏️ جواب لکھیں</Link>
