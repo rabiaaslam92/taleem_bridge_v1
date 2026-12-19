@@ -83,6 +83,31 @@ describe.skipIf(!live)('AI grounding (live model)', () => {
     expect(r.body.fields.district).toBe('rawalpindi');
   });
 
+  it.each([
+    ['mene 8vi tk prha tha phr shadi hogai, pindi me rehti hn, metrc krna chti hu, bchy chotay hn, hafty me 2 3 ghnty mil jaty', { last_grade: 'middle', goal: 'matric', district: 'rawalpindi', study_time: 'lt3' }, 'childcare'],
+    ['me kbi skool ni gai. likhna prhna sekhna he. ghr se bahr jany ki ijazt ni he. multan', { last_grade: 'none', goal: 'literacy', district: 'multan' }, 'permission'],
+    ['panchwi pas hun silae ka kaam sikhna chahti taky kuch kma sku, fees ky pese ni', { last_grade: 'primary' }, 'cost'],
+    ['i study till class 5 then left. want to do matric ab. lahor mai rehty hain, roz aik ghnta', { last_grade: 'primary', goal: 'matric', district: 'lahore', study_time: '6to10' }, null],
+  ])('understands broken Roman Urdu: %s', async (text, want, barrier) => {
+    const r = await call('intake', { mode: 'story', text });
+    expect(r.body.fallback).toBe(false);
+    expect(r.body.fields).toMatchObject(want);
+    if (barrier) expect(r.body.fields.barriers).toContain(barrier);
+    expect(r.body.summary_ur).toMatch(/[\u0600-\u06FF]/);
+    expect(r.body.summary_ur).not.toMatch(/[a-z]{4}/);
+  });
+
+  it.each(['fes deni pry gi kya', 'me aik sal me metrc kr skti hu?', 'ghr bethy kesy sikh skti hn'])('answers Roman Urdu in Urdu script: %s', async (question) => {
+    const r = await call('ask', { question, district: 'rawalpindi' });
+    expect(r.body.refused).toBe(false);
+    expect(r.body.answer_ur).toMatch(/[\u0600-\u06FF]{3}/);
+  });
+
+  it('still refuses in Roman Urdu when we do not know', async () => {
+    const r = await call('ask', { question: 'pindi me silae course ki fes ktni he', district: 'rawalpindi' });
+    if (!r.body.refused) for (const n of numbersIn(r.body.answer_ur)) expect(KNOWN_NUMBERS.has(n), `invented number ${n}`).toBe(true);
+  });
+
   it('explanation never contradicts the honesty rule', async () => {
     const out = decide({ last_grade: 'primary', goal: 'matric', reading: 'low' });
     const r = await call('explain', { rule_output: out });

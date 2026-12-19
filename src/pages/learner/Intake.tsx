@@ -191,7 +191,7 @@ export default function Intake() {
 
       {typing && (
         <div className="flex gap-2">
-          <input className={inputCls} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="اپنا جواب لکھیں…" maxLength={300} autoFocus />
+          <input className={inputCls} value={typed} onChange={(e) => setTyped(e.target.value)} dir="auto" placeholder="اردو یا Roman میں لکھیں…" maxLength={300} autoFocus />
           <Button size="md" loading={busy} onClick={() => typed.trim() && understand(typed)}>بھیجیں</Button>
         </div>
       )}

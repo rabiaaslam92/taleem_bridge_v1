@@ -138,7 +138,7 @@ export default function Ask() {
 
       <div className="sticky bottom-24 space-y-2 rounded-3xl bg-cream/95 p-2 backdrop-blur">
         <div className="flex gap-2">
-          <input className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send(q)} placeholder="اپنا سوال لکھیں…" maxLength={500} />
+          <input dir="auto" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send(q)} placeholder="اردو یا Roman میں لکھیں…" maxLength={500} />
           <Button size="md" onClick={() => send(q)} aria-label="بھیجیں" icon={<Send className="size-5" />} />
         </div>
         {aiOk && canRecord() && <MicButton onText={send} label="بول کر پوچھیں" />}

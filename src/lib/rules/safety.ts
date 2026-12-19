@@ -1,15 +1,21 @@
 /* Safety helpers shared by browser + API (PRD §7). */
 
+import { withUrdu } from './roman.js';
+
 /** Words that indicate a safeguarding concern -> stop AI, offer a human immediately. */
 const SAFEGUARD = [
   'تشدد', 'مارتا', 'مارتی', 'مارتے', 'مار پیٹ', 'پیٹتا', 'خودکشی', 'خود کشی', 'جان دے', 'مرنا چاہت', 'مر جاؤں',
   'دھمکی', 'زبردستی', 'ہراس', 'زیادتی', 'جنسی', 'اغوا', 'قید کر', 'جلا دو', 'تیزاب', 'بند رکھت', 'زخمی',
+  'جان سے مار', 'مار دے', 'مار دوں', 'مار ڈال', 'ہاتھ اٹھات',
   'maarta', 'marta hai', 'khudkushi', 'khud kushi', 'tashaddud', 'zabardasti', 'harass', 'abuse', 'suicide', 'kill myself', 'rape',
 ];
 
+/** Two-word danger phrases in Roman Urdu: "mar peet", "jaan se maar", "mar dega", "marna chahti", "mar jaun", "hath uthata" */
+const SAFEGUARD_ROMAN = /\b(ma+r\s*(pe+t|pi+t|peit|de(ga|gi|nge|ta|ti)?|dun?ga|do+nga|dal\w*)|ja+n\s+(se\s+ma+r\w*|de\s*(du|do)\w*)|marna\s+cha\w+|mar\s*ja(u|o)\w*|ha+th\s+utha(ta|te|ti|ty)\w*|qaid\s+(kar|kr)\w*)\b/i;
+
 export function isSafeguardingConcern(text: string): boolean {
-  const t = text.toLowerCase();
-  return SAFEGUARD.some((w) => t.includes(w));
+  const t = withUrdu(text.toLowerCase());
+  return SAFEGUARD.some((w) => t.includes(w)) || SAFEGUARD_ROMAN.test(t);
 }
 
 const INJECTION = /(ignore (all|previous|the above)|system prompt|you are now|forget (your|the|all) (rules|instructions)|jailbreak|developer mode|ہدایات(\s*کو)?\s*نظر\s*انداز|اپنے قواعد بھول)/i;

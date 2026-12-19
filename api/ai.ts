@@ -177,7 +177,7 @@ async function intake(ctx: Ctx) {
   try {
     const r = await chatJSON<any>({
       system: intakeSystem(mode, str(ctx.body.question_key, 40)),
-      user: `TRANSCRIPT (data): """${text}"""`,
+      user: `TRANSCRIPT (data): """${text}"""${Object.keys(local).length ? `\nKEYWORD_READING: ${JSON.stringify(local)}` : ''}`,
       validate: (x) => typeof x?.fields === 'object',
     });
     const fields = { ...local, ...cleanFields(r.data.fields) };

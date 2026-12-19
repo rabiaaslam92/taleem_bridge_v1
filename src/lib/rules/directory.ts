@@ -1,4 +1,5 @@
 /* Directory ranking + freshness (PRD §5.5, freshness window decision: 90 days stale / 180 days hidden). */
+import { withUrdu } from './roman.js';
 import { districtByKey } from '../../data/areas.js';
 import type { Barrier, Centre, CentreType, Travel } from './types.js';
 
@@ -57,7 +58,7 @@ export function areaMatch(c: Pick<Centre, 'district' | 'area_ur' | 'type'>, dist
 }
 
 export function rankCentres(all: Centre[], ctx: RankContext, now = new Date()): Ranked[] {
-  const tokens = ctx.query ? norm(ctx.query).split(/\s+/).filter((t) => t.length > 1) : [];
+  const tokens = ctx.query ? norm(withUrdu(ctx.query)).split(/\s+/).filter((t) => t.length > 1) : [];
   const out: Ranked[] = [];
 
   for (const c of all) {

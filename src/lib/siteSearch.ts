@@ -3,6 +3,7 @@
  * and district shortcuts. Anything it cannot place is offered to the grounded "ask a question" screen. */
 import { DISTRICTS } from '../data/areas';
 import type { FaqItem } from '../data/faq';
+import { withUrdu } from './rules/roman';
 
 export interface Destination { id: string; emoji: string; title_ur: string; to: string; keys: string[] }
 export type SearchHit =
@@ -74,9 +75,9 @@ function scoreFaq(q: string, qWords: string[], f: FaqItem): number {
 }
 
 export function searchApp(query: string, faq: FaqItem[], opts: { hasPathway?: boolean } = {}): SearchHit[] {
-  const q = norm(query);
+  const q = norm(withUrdu(query));
   if (!q) return [];
-  const qWords = words(query);
+  const qWords = [...new Set(words(q))];
   const hits: SearchHit[] = [];
 
   for (const d of DESTINATIONS) {
