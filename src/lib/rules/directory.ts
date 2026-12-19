@@ -97,6 +97,7 @@ export function rankCentres(all: Centre[], ctx: RankContext, now = new Date()): 
     if (fresh.state === 'fresh') { score += 8; why.push('حال ہی میں تصدیق شدہ'); }
     if (fresh.state === 'stale') score -= 15;
     if (c.seats_status === 'full') score -= 10;
+    if (!c.contact_phone) score -= 12; // she cannot phone before going
 
     if (tokens.length) {
       const hay = norm([c.name_ur, c.name_en, c.area_ur, c.eligibility_ur, c.address, c.women_friendly_ur].filter(Boolean).join(' '));

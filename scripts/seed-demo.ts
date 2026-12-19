@@ -6,10 +6,10 @@
  *
  * Reads VITE_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and PIN_PEPPER from .env.local.
  * Every demo row is tagged so it can be removed without touching real users:
- *   - demo users: auth user_metadata.demo = true, names end in "(ڈیمو)"
- *   - demo centres: admin_notes = 'DEMO', status pending/hidden (never shown to learners)
+ *   - demo learners: auth user_metadata.demo = true, phones 0300-0000101 … 0300-0000120
+ *   - no demo centres are added; old ones (admin_notes = 'DEMO') are removed
  *   - events / AI log: session_id starts with "demo-"
- * Demo learners can sign in with phone 0300-00001NN and PIN 2580. */
+ * Demo learners can sign in with phone 0300-0000101 … 0300-0000120 and PIN 2580. */
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 
@@ -24,7 +24,7 @@ import type { IntakeAnswers } from '../src/lib/rules/types.ts';
 
 const db = createClient(process.env.VITE_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 const DEMO_PIN = '2580';
-const TAG = ' (ڈیمو)';
+const GUEST_PHONE = '03000009100'; // the one demo help request that has no learner
 const day = 86_400_000;
 const ago = (d: number, h = 10) => new Date(Date.now() - d * day + h * 3_600_000 - 12 * 3_600_000).toISOString();
 const dateAgo = (d: number) => ago(d).slice(0, 10);
@@ -52,7 +52,7 @@ async function clearDemo() {
     must(await db.from('help_requests').delete().in('learner_id', ids), 'help');
     must(await db.from('ai_audit_log').delete().in('user_id', ids), 'audit by user');
   }
-  must(await db.from('help_requests').delete().like('display_name', `%${TAG}`), 'help by name');
+  must(await db.from('help_requests').delete().eq('contact_phone', GUEST_PHONE), 'guest help');
   must(await db.from('centres').delete().eq('admin_notes', 'DEMO'), 'centres');
   must(await db.from('events').delete().like('session_id', 'demo-%'), 'events');
   must(await db.from('ai_audit_log').delete().like('session_id', 'demo-%'), 'audit');
@@ -72,8 +72,8 @@ async function resetStats() {
 }
 
 async function staff() {
-  const rows = must(await db.from('profiles').select('id,role').in('role', ['admin', 'facilitator']).eq('is_active', true), 'staff') as { id: string; role: string }[];
-  return { admin: rows.find((r) => r.role === 'admin')?.id ?? null, fac: rows.find((r) => r.role === 'facilitator')?.id ?? null };
+  const rows = must(await db.from('profiles').select('id,role').in('role', ['admin', 'facilitator']).eq('is_active', true).order('created_at'), 'staff') as { id: string; role: string }[];
+  return { admin: rows.find((r) => r.role === 'admin')?.id ?? null, facs: rows.filter((r) => r.role === 'facilitator').map((r) => r.id) };
 }
 
 async function makeUser(email: string, password: string, meta: Record<string, unknown>) {
@@ -95,44 +95,70 @@ interface DemoLearner {
 }
 
 const LEARNERS: DemoLearner[] = [
-  { name: 'شازیہ', phone: '03000000101', days: 27, source: 'voice_free', assisted: false, done: 4, review: 'reviewed',
-    answers: { last_grade: 'none', evidence: 'no', reading: 'low', province: 'punjab', district: 'rawalpindi', area_text: 'ڈھوک کالا خان', travel: 'walk', study_time: '3to6', goal: 'literacy', barriers: ['childcare'], contact_method: 'whatsapp', safe_time: 'afternoon', consent_referral: true, consent_followup: true },
+  { name: 'شازیہ بی بی', phone: '03000000101', days: 27, source: 'voice_free', assisted: false, done: 4, review: 'reviewed',
+    answers: { last_grade: 'none', reading: 'low', province: 'punjab', district: 'rawalpindi', area_text: 'ڈھوک کالا خان', travel: 'walk', study_time: '3to6', goal: 'literacy', barriers: ['childcare'], contact_method: 'whatsapp', safe_time: 'afternoon', consent_referral: true, consent_followup: true },
     referral: { centre: 'nchd-rawalpindi', status: 'enrolled' } },
-  { name: 'نسرین', phone: '03000000102', days: 24, source: 'tap', assisted: false, done: 2,
-    answers: { last_grade: 'primary', evidence: 'yes', reading: 'some', province: 'punjab', district: 'lahore', travel: 'rickshaw', study_time: '6to10', goal: 'matric', barriers: ['cost', 'time'], contact_method: 'call', safe_time: 'morning', consent_referral: true, consent_followup: true },
+  { name: 'نسرین اختر', phone: '03000000102', days: 24, source: 'tap', assisted: false, done: 2,
+    answers: { last_grade: 'primary', reading: 'some', province: 'punjab', district: 'lahore', travel: 'rickshaw', study_time: '6to10', goal: 'matric', barriers: ['cost', 'time'], contact_method: 'call', safe_time: 'morning', consent_referral: true, consent_followup: true },
     referral: { centre: 'nchd-lahore', status: 'visited' } },
-  { name: 'رخسانہ', phone: '03000000103', days: 20, source: 'facilitator', assisted: true, done: 3, review: 'overridden',
-    answers: { last_grade: 'middle', evidence: 'yes', reading: 'good', province: 'punjab', district: 'rawalpindi', travel: 'bus', study_time: '6to10', goal: 'matric', barriers: ['permission'], contact_method: 'facilitator', safe_time: 'morning', consent_referral: true, consent_followup: true },
+  { name: 'رخسانہ کوثر', phone: '03000000103', days: 20, source: 'facilitator', assisted: true, done: 3, review: 'overridden',
+    answers: { last_grade: 'middle', reading: 'good', province: 'punjab', district: 'rawalpindi', travel: 'bus', study_time: '6to10', goal: 'matric', barriers: ['permission'], contact_method: 'facilitator', safe_time: 'morning', consent_referral: true, consent_followup: true },
     referral: { centre: 'nchd-rawalpindi', status: 'applied' } },
-  { name: 'پروین', phone: '03000000104', days: 16, source: 'voice', assisted: false, done: 1,
-    answers: { last_grade: 'some_primary', evidence: 'unsure', reading: 'some', province: 'sindh', district: 'karachi', travel: 'walk', study_time: 'lt3', goal: 'help_children', barriers: ['childcare', 'time'], contact_method: 'whatsapp', safe_time: 'evening', consent_referral: true, consent_followup: false },
+  { name: 'پروین فاطمہ', phone: '03000000104', days: 16, source: 'voice', assisted: false, done: 1,
+    answers: { last_grade: 'some_primary', reading: 'some', province: 'sindh', district: 'karachi', travel: 'walk', study_time: 'lt3', goal: 'help_children', barriers: ['childcare', 'time'], contact_method: 'whatsapp', safe_time: 'evening', consent_referral: true, consent_followup: false },
     referral: { centre: 'nchd-karachi', status: 'contacted' } },
-  { name: 'صائمہ', phone: '03000000105', days: 12, source: 'tap', assisted: false, done: 0,
-    answers: { last_grade: 'matric', evidence: 'yes', reading: 'good', province: 'kp', district: 'peshawar', travel: 'bus', study_time: 'gt10', goal: 'skill', barriers: ['safety', 'transport'], contact_method: 'sms', safe_time: 'afternoon', consent_referral: true, consent_followup: true },
+  { name: 'صائمہ خان', phone: '03000000105', days: 12, source: 'tap', assisted: false, done: 0,
+    answers: { last_grade: 'matric', reading: 'good', province: 'kp', district: 'peshawar', travel: 'bus', study_time: 'gt10', goal: 'skill', barriers: ['safety', 'transport'], contact_method: 'sms', safe_time: 'afternoon', consent_referral: true, consent_followup: true },
     referral: { centre: 'nchd-peshawar', status: 'requested' } },
-  { name: 'کوثر', phone: '03000000106', days: 9, source: 'facilitator', assisted: true, done: 2,
-    answers: { last_grade: 'none', evidence: 'no', reading: 'low', province: 'punjab', district: 'rawalpindi', travel: 'home', study_time: 'lt3', goal: 'job', barriers: ['cost', 'permission', 'childcare'], contact_method: 'facilitator', safe_time: 'morning', consent_referral: true, consent_followup: true },
+  { name: 'کوثر پروین', phone: '03000000106', days: 9, source: 'facilitator', assisted: true, done: 2,
+    answers: { last_grade: 'none', reading: 'low', province: 'punjab', district: 'rawalpindi', travel: 'home', study_time: 'lt3', goal: 'job', barriers: ['cost', 'permission', 'childcare'], contact_method: 'facilitator', safe_time: 'morning', consent_referral: true, consent_followup: true },
     referral: { centre: 'nchd-rawalpindi', status: 'not_yet' } },
-  { name: 'زرینہ', phone: '03000000107', days: 5, source: 'voice_free', assisted: false, done: 0,
-    answers: { last_grade: 'middle', evidence: 'unsure', province: 'ict', district: 'islamabad', travel: 'rickshaw', study_time: '3to6', goal: 'further', barriers: ['none'], contact_method: 'whatsapp', safe_time: 'evening', consent_referral: false, consent_followup: false } },
-  { name: 'فرزانہ', phone: '03000000108', days: 2, source: 'tap', assisted: false, done: 0,
-    answers: { last_grade: 'inter', evidence: 'no', reading: 'good', province: 'punjab', district: 'lahore', travel: 'bus', study_time: '6to10', goal: 'job', barriers: ['time'], contact_method: 'call', safe_time: 'afternoon', consent_referral: true, consent_followup: true } },
+  { name: 'زرینہ بیگم', phone: '03000000107', days: 5, source: 'voice_free', assisted: false, done: 0,
+    answers: { last_grade: 'middle', province: 'ict', district: 'islamabad', travel: 'rickshaw', study_time: '3to6', goal: 'further', barriers: ['none'], contact_method: 'whatsapp', safe_time: 'evening', consent_referral: false, consent_followup: false } },
+  { name: 'فرزانہ ملک', phone: '03000000108', days: 2, source: 'tap', assisted: false, done: 0,
+    answers: { last_grade: 'inter', reading: 'good', province: 'punjab', district: 'lahore', travel: 'bus', study_time: '6to10', goal: 'job', barriers: ['time'], contact_method: 'call', safe_time: 'afternoon', consent_referral: true, consent_followup: true } },
+  { name: 'عائشہ نور', phone: '03000000109', days: 30, source: 'voice_free', assisted: false, done: 5, review: 'reviewed',
+    answers: { last_grade: 'middle', reading: 'good', province: 'punjab', district: 'rawalpindi', area_text: 'راولپنڈی شہر', travel: 'rickshaw', study_time: '6to10', goal: 'skill', barriers: ['transport'], contact_method: 'call', safe_time: 'morning', consent_referral: true, consent_followup: true },
+    referral: { centre: 'tevta-kartarpura', status: 'enrolled' } },
+  { name: 'ثنا رشید', phone: '03000000110', days: 28, source: 'tap', assisted: false, done: 3, review: 'reviewed',
+    answers: { last_grade: 'matric', reading: 'good', province: 'punjab', district: 'rawalpindi', area_text: 'ٹیکسلا', travel: 'walk', study_time: 'gt10', goal: 'skill', barriers: ['cost'], contact_method: 'whatsapp', safe_time: 'afternoon', consent_referral: true, consent_followup: true },
+    referral: { centre: 'tevta-taxila', status: 'enrolled' } },
+  { name: 'مریم بی بی', phone: '03000000111', days: 26, source: 'facilitator', assisted: true, done: 2, review: 'overridden',
+    answers: { last_grade: 'none', reading: 'low', province: 'punjab', district: 'rawalpindi', area_text: 'گوجر خان', travel: 'walk', study_time: 'lt3', goal: 'literacy', barriers: ['permission'], contact_method: 'facilitator', safe_time: 'morning', consent_referral: true, consent_followup: true },
+    referral: { centre: 'nchd-rawalpindi', status: 'contacted' } },
+  { name: 'حلیمہ سعدیہ', phone: '03000000112', days: 23, source: 'voice_free', assisted: false, done: 3,
+    answers: { last_grade: 'middle', reading: 'good', province: 'punjab', district: 'rawalpindi', area_text: 'کہوٹہ', travel: 'walk', study_time: '3to6', goal: 'skill', barriers: ['childcare'], contact_method: 'call', safe_time: 'afternoon', consent_referral: true, consent_followup: true },
+    referral: { centre: 'tevta-kahuta', status: 'applied' } },
+  { name: 'سمیرا یوسف', phone: '03000000113', days: 21, source: 'tap', assisted: false, done: 2,
+    answers: { last_grade: 'matric', reading: 'good', province: 'punjab', district: 'rawalpindi', area_text: 'راولپنڈی شہر', travel: 'bus', study_time: '6to10', goal: 'job', barriers: ['cost'], contact_method: 'whatsapp', safe_time: 'evening', consent_referral: true, consent_followup: true },
+    referral: { centre: 'behbud-rawalpindi', status: 'visited' } },
+  { name: 'نازیہ بشیر', phone: '03000000114', days: 18, source: 'voice', assisted: false, done: 1,
+    answers: { last_grade: 'middle', reading: 'some', province: 'ict', district: 'islamabad', travel: 'home', study_time: '3to6', goal: 'matric', barriers: ['childcare'], contact_method: 'call', safe_time: 'morning', consent_referral: true, consent_followup: true },
+    referral: { centre: 'aiou-main', status: 'contacted' } },
+  { name: 'شبانہ عباس', phone: '03000000115', days: 15, source: 'facilitator', assisted: true, done: 1, review: 'reviewed',
+    answers: { last_grade: 'some_primary', reading: 'low', province: 'punjab', district: 'murree', travel: 'walk', study_time: '3to6', goal: 'help_children', barriers: ['transport'], contact_method: 'facilitator', safe_time: 'afternoon', consent_referral: true, consent_followup: true },
+    referral: { centre: 'nchd-rawalpindi', status: 'requested' } },
+  { name: 'گلناز بی بی', phone: '03000000116', days: 13, source: 'tap', assisted: false, done: 1,
+    answers: { last_grade: 'primary', reading: 'some', province: 'kp', district: 'peshawar', travel: 'rickshaw', study_time: '3to6', goal: 'skill', barriers: ['permission'], contact_method: 'call', safe_time: 'morning', consent_referral: true, consent_followup: true },
+    referral: { centre: 'nchd-peshawar', status: 'contacted' } },
+  { name: 'فوزیہ رحمان', phone: '03000000117', days: 10, source: 'voice_free', assisted: false, done: 1,
+    answers: { last_grade: 'inter', reading: 'good', province: 'punjab', district: 'rawalpindi', area_text: 'راولپنڈی کینٹ', travel: 'bus', study_time: 'gt10', goal: 'job', barriers: ['time'], contact_method: 'whatsapp', safe_time: 'evening', consent_referral: true, consent_followup: true },
+    referral: { centre: 'hashoo-hunar-rwp', status: 'requested' } },
+  { name: 'یاسمین اختر', phone: '03000000118', days: 7, source: 'tap', assisted: false, done: 0,
+    answers: { last_grade: 'none', reading: 'low', province: 'punjab', district: 'faisalabad', travel: 'walk', study_time: 'lt3', goal: 'literacy', barriers: ['cost'], contact_method: 'call', safe_time: 'afternoon', consent_referral: false, consent_followup: false } },
+  { name: 'طاہرہ محمود', phone: '03000000119', days: 4, source: 'voice', assisted: false, done: 0,
+    answers: { last_grade: 'primary', reading: 'some', province: 'punjab', district: 'rawalpindi', area_text: 'کلر سیداں', travel: 'walk', study_time: '3to6', goal: 'skill', barriers: ['childcare'], contact_method: 'whatsapp', safe_time: 'morning', consent_referral: true, consent_followup: true },
+    referral: { centre: 'tevta-kallar-syedan', status: 'requested' } },
+  { name: 'روبینہ شاہین', phone: '03000000120', days: 1, source: 'tap', assisted: false, done: 0,
+    answers: { last_grade: 'matric', reading: 'good', province: 'sindh', district: 'karachi', travel: 'bus', study_time: '6to10', goal: 'further', barriers: ['time'], contact_method: 'call', safe_time: 'evening', consent_referral: false, consent_followup: false } },
 ];
 
 const FLOW: ('requested' | 'contacted' | 'visited' | 'applied' | 'enrolled')[] = ['requested', 'contacted', 'visited', 'applied', 'enrolled'];
 
 async function seed() {
-  const { admin, fac } = await staff();
-  if (!fac) console.warn('no facilitator account found: assisted learners will have no facilitator');
-
-  // ---- demo centres (pending / hidden, so learners never see them) ----
-  const centres = [
-    { id: 'c-demo-literacy-rwp', name_ur: 'خواندگی مرکز، ڈھوک کالا خان' + TAG, type: 'literacy', province: 'punjab', district: 'rawalpindi', area_ur: 'ڈھوک کالا خان', contact_phone: '03000009001', is_free: true, women_only: true, timing_ur: 'صبح 9 سے 11', seats_status: 'available', source: 'facilitator', status: 'pending', created_by: fac },
-    { id: 'c-demo-nfe-lhr', name_ur: 'غیر رسمی تعلیم مرکز، شاہدرہ' + TAG, type: 'nfe', province: 'punjab', district: 'lahore', area_ur: 'شاہدرہ', contact_phone: '03000009002', is_free: true, women_only: false, timing_ur: 'دوپہر 2 سے 4', seats_status: 'limited', source: 'partner', status: 'pending', created_by: admin },
-    { id: 'c-demo-vocational-rwp', name_ur: 'سلائی کڑھائی کورس، صدر' + TAG, type: 'vocational', province: 'punjab', district: 'rawalpindi', area_ur: 'صدر', contact_phone: '03000009003', is_free: false, cost_ur: '500 روپے ماہانہ', women_only: true, timing_ur: 'صبح 10 سے 12', seats_status: 'full', source: 'manual', status: 'hidden', last_verified: dateAgo(200), created_by: admin },
-    { id: 'c-demo-open-khi', name_ur: 'اوپن اسکول میٹرک سنٹر، کورنگی' + TAG, type: 'open_school', province: 'sindh', district: 'karachi', area_ur: 'کورنگی', contact_phone: '03000009004', is_free: false, cost_ur: 'داخلہ فیس 1500 روپے', women_only: false, seats_status: 'unknown', source: 'facilitator', status: 'pending', created_by: fac },
-  ].map((c) => ({ ...c, admin_notes: 'DEMO' }));
-  must(await db.from('centres').insert(centres), 'insert centres');
+  const { admin, facs } = await staff();
+  const facOf = (i: number) => facs[i % Math.max(1, facs.length)] ?? null; // learners are shared between the facilitators
+  if (!facs.length) console.warn('no facilitator account found: assisted learners will have no facilitator');
 
   const learnerIds: string[] = [];
   let evN = 0;
@@ -141,15 +167,16 @@ async function seed() {
     events.push({ session_id: sid, user_id: uid, event, props, created_at: ago(d, 9 + (evN++ % 8)) });
 
   for (const [i, L] of LEARNERS.entries()) {
+    const fac = facOf(i);
     const hash = phoneHash(`92${L.phone.slice(1)}`);
     const id = await makeUser(learnerEmail(hash), learnerPassword(hash, DEMO_PIN), { kind: 'learner' });
     learnerIds.push(id);
     const created = ago(L.days);
     must(await db.from('profiles').upsert({
-      id, role: 'learner', display_name: L.name + TAG, phone_hash: hash, phone_last4: L.phone.slice(-4),
+      id, role: 'learner', display_name: L.name, phone_hash: hash, phone_last4: L.phone.slice(-4),
       contact_phone: L.answers.consent_followup && L.answers.contact_method === 'call' ? L.phone : null,
       province: L.answers.province, district: L.answers.district,
-      assigned_facilitator: L.assisted || i % 2 === 0 ? fac : null, created_by: L.assisted ? fac : null, created_at: created,
+      assigned_facilitator: L.assisted || L.review || i % 5 !== 4 ? fac : null, created_by: L.assisted ? fac : null, created_at: created,
     }), 'profile');
     must(await db.from('consents').insert({ learner_id: id, data_use: true, ai_processing: L.source !== 'tap' || i % 3 !== 0, referral: !!L.answers.consent_referral, followup: !!L.answers.consent_followup, created_at: created }), 'consent');
 
@@ -226,14 +253,14 @@ async function seed() {
 
   // ---- help requests ----
   must(await db.from('help_requests').insert([
-    { learner_id: learnerIds[5], display_name: LEARNERS[5].name + TAG, district: 'rawalpindi', reason: 'فارم بھرنے میں مدد چاہیے', status: 'open', created_at: ago(1) },
-    { learner_id: null, display_name: 'مہمان' + TAG, contact_phone: '03000009100', district: 'lahore', reason: 'قریبی مرکز کا پتہ نہیں مل رہا', status: 'open', created_at: ago(0, 8) },
-    { learner_id: learnerIds[3], display_name: LEARNERS[3].name + TAG, district: 'karachi', reason: 'PIN بھول گئی', status: 'claimed', claimed_by: fac, created_at: ago(6) },
-    { learner_id: learnerIds[0], display_name: LEARNERS[0].name + TAG, district: 'rawalpindi', reason: 'داخلے کے کاغذات کے بارے میں سوال', status: 'closed', claimed_by: fac, created_at: ago(25) },
+    { learner_id: learnerIds[5], display_name: LEARNERS[5].name, district: 'rawalpindi', reason: 'فارم بھرنے میں مدد چاہیے', status: 'open', created_at: ago(1) },
+    { learner_id: null, display_name: 'مہمان', contact_phone: GUEST_PHONE, district: 'lahore', reason: 'قریبی مرکز کا پتہ نہیں مل رہا', status: 'open', created_at: ago(0, 8) },
+    { learner_id: learnerIds[3], display_name: LEARNERS[3].name, district: 'karachi', reason: 'PIN بھول گئی', status: 'claimed', claimed_by: facOf(3), created_at: ago(6) },
+    { learner_id: learnerIds[0], display_name: LEARNERS[0].name, district: 'rawalpindi', reason: 'داخلے کے کاغذات کے بارے میں سوال', status: 'closed', claimed_by: facOf(0), created_at: ago(25) },
   ]), 'help requests');
 
-  console.log(`added: ${LEARNERS.length} demo learners, ${centres.length} demo centres, ${events.length} events, ${audit.length} AI log rows, 4 unanswered questions, 4 help requests`);
-  console.log(`demo learner login: phone 0300-0000101 … 0300-0000108, PIN ${DEMO_PIN}`);
+  console.log(`added: ${LEARNERS.length} demo learners, ${events.length} events, ${audit.length} AI log rows, 4 unanswered questions, 4 help requests`);
+  console.log(`demo learner login: phone 0300-0000101 … 0300-0000120, PIN ${DEMO_PIN}`);
 }
 
 const args = process.argv.slice(2);
