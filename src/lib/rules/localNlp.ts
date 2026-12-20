@@ -2,8 +2,8 @@
  *  - matchFaq: keyword match of a question against approved FAQ
  *  - extractLocal: very small rule-based extractor from Urdu or Roman Urdu text to intake fields
  * Used when Groq is unavailable (rate limit, no key, offline) so the app keeps working. */
-import { DISTRICTS } from '../../data/areas.js';
 import type { FaqItem } from '../../data/faq.js';
+import { findPlace } from './places.js';
 import { romanToUrdu, withUrdu } from './roman.js';
 import { toWesternDigits } from './safety.js';
 import type { Barrier, IntakeAnswers } from './types.js';
@@ -83,11 +83,7 @@ export function extractLocal(raw: string): IntakeAnswers {
   if (hours !== null) a.study_time = hours < 3 ? 'lt3' : hours <= 6 ? '3to6' : hours <= 10 ? '6to10' : 'gt10';
   else if (has(t, ['آدھا گھنٹہ', 'تھوڑا وقت'])) a.study_time = '3to6';
 
-  // whole words only: "دیر سے" is not the district Dir
-  const padded = ` ${t.replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
-  const d = DISTRICTS.find((x) => padded.includes(` ${x.ur} `))
-    ?? DISTRICTS.find((x) => { const first = x.ur.split(' ')[0]; return first.length >= 6 ? t.includes(first) : first.length >= 4 && padded.includes(` ${first} `); });
-  if (d) { a.district = d.key; a.province = d.province; }
+  Object.assign(a, findPlace(raw));
 
   return a;
 }

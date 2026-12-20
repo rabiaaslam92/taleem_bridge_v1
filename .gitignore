@@ -12,3 +12,4 @@ dev-dist
 !.env.example
 
 *.mpeg
+*.pptx

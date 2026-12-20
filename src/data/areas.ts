@@ -69,7 +69,8 @@ const P: Record<ProvinceKey, D[]> = {
 
 /** Sub-areas for the pilot district so learners can pick something closer than "district". */
 const SUB_AREAS: Record<string, string[]> = {
-  rawalpindi: ['راولپنڈی شہر', 'راولپنڈی کینٹ', 'ٹیکسلا', 'گوجر خان', 'کہوٹہ', 'کلر سیداں', 'کوٹلی ستیاں'],
+  rawalpindi: ['راولپنڈی شہر', 'راولپنڈی کینٹ', 'ٹیکسلا', 'گوجر خان', 'کہوٹہ', 'کلر سیداں'],
+  murree: ['مری', 'کوٹلی ستیاں', 'علیوٹ'],
   islamabad: ['شہری علاقہ', 'دیہی علاقہ'],
 };
 

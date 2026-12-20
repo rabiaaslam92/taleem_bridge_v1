@@ -95,7 +95,7 @@ export default function Speak() {
 
       {!typeMode && !res && (
         <div className="flex flex-col items-center gap-2 py-2">
-          <MicButton big maxSeconds={120} onText={append} label="دبائیں اور بولیں" disabled={busy} />
+          <MicButton big maxSeconds={120} onText={append} label="دبائیں اور بولیں" disabled={busy} onType={() => nav('/speak?type=1', { replace: true })} />
           <p className="text-sm text-ink/60">بات ختم ہو تو دوبارہ دبائیں</p>
         </div>
       )}

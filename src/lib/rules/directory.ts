@@ -1,6 +1,7 @@
 /* Directory ranking + freshness (PRD §5.5, freshness window decision: 90 days stale / 180 days hidden). */
 import { withUrdu } from './roman.js';
 import { districtByKey } from '../../data/areas.js';
+import { tehsilOf } from './places.js';
 import type { Barrier, Centre, CentreType, Travel } from './types.js';
 
 export const STALE_DAYS = 90;
@@ -53,8 +54,10 @@ export function areaMatch(c: Pick<Centre, 'district' | 'area_ur' | 'type'>, dist
   if (!area || !c.area_ur) return 'unknown';
   const where = norm(c.area_ur);
   if (where.includes(norm(area))) return 'near';
+  const tehsil = tehsilOf(area) ?? area; // Mandra lies in Gujar Khan
+  if (tehsil !== area && where.includes(norm(tehsil))) return 'near';
   const known = districtByKey(district)?.subAreas ?? [];
-  return known.includes(area) && known.some((a) => a !== area && where.includes(norm(a))) ? 'far' : 'unknown';
+  return known.includes(tehsil) && known.some((a) => a !== tehsil && where.includes(norm(a))) ? 'far' : 'unknown';
 }
 
 export function rankCentres(all: Centre[], ctx: RankContext, now = new Date()): Ranked[] {
@@ -84,7 +87,8 @@ export function rankCentres(all: Centre[], ctx: RankContext, now = new Date()): 
     // how far she can go: on foot / home only -> her own area must lead; rickshaw -> strong preference; bus -> mild
     const place = areaMatch(c, ctx.district, ctx.area_text);
     const onFoot = ctx.travel === 'walk' || ctx.travel === 'home';
-    if (place === 'near') { score += onFoot ? 75 : ctx.travel === 'rickshaw' ? 30 : 15; why.push('آپ کے علاقے کے قریب'); }
+    if (place === 'near') { score += onFoot ? 75 : ctx.travel === 'rickshaw' ? 30 : 20; why.push('آپ کے علاقے کے قریب'); }
+    if (ctx.area_text && c.area_ur && norm(c.area_ur).includes(norm(ctx.area_text))) score += 10; // her own neighbourhood before the rest of the tehsil
     const far = onFoot && place === 'far';
     if (far) score -= 25;
 

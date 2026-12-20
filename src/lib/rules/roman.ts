@@ -65,7 +65,7 @@ const WORDS: Record<string, string> = {
 };
 
 /** Even out spelling. */
-const light = (w: string) => w
+export const light = (w: string) => w
   .replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/q/g, 'k').replace(/w/g, 'v')
   .replace(/aa+/g, 'a').replace(/ee+/g, 'i').replace(/oo+/g, 'u')
   .replace(/(?!^)y/g, 'i').replace(/(.)\1+/g, '$1');

@@ -73,7 +73,10 @@ export const useApp = create<AppState>()(
       ...blank,
       helpOpen: false,
       set: (p) => set(p),
-      setAnswers: (p) => set((s) => ({ answers: { ...s.answers, ...p } })),
+      setAnswers: (p) => set((s) => {
+        const moved = p.district && p.district !== s.answers.district && !('area_text' in p); // a new district: the old town no longer fits
+        return { answers: { ...s.answers, ...(moved ? { area_text: undefined } : {}), ...p } };
+      }),
       resetLearner: (mode = 'guest', learnerId = null, learnerName = null) =>
         set({ ...blank, mode, learnerId, learnerName }),
     }),

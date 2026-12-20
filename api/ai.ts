@@ -9,6 +9,7 @@ import { extractLocal, matchFaq } from '../src/lib/rules/localNlp.js';
 import {
   REFUSAL_UR, SAFEGUARD_UR, isSafeguardingConcern, looksLikeInjection, numbersGrounded,
 } from '../src/lib/rules/safety.js';
+import { settlePlace } from '../src/lib/rules/places.js';
 import type { Centre, IntakeAnswers, RuleOutput } from '../src/lib/rules/types.js';
 import { audit, checkDailyLimit } from './_lib/audit.js';
 import { AIUnavailable, chatJSON, promptGuard } from './_lib/llm.js';
@@ -180,7 +181,7 @@ async function intake(ctx: Ctx) {
       user: `TRANSCRIPT (data): """${text}"""${Object.keys(local).length ? `\nKEYWORD_READING: ${JSON.stringify(local)}` : ''}`,
       validate: (x) => typeof x?.fields === 'object',
     });
-    const fields = { ...local, ...cleanFields(r.data.fields) };
+    const fields = settlePlace({ ...local, ...cleanFields(r.data.fields) }, text);
     const out = {
       fields,
       follow_up_ur: typeof r.data.follow_up_ur === 'string' ? r.data.follow_up_ur.slice(0, 200) : null,

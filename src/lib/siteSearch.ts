@@ -3,6 +3,7 @@
  * and district shortcuts. Anything it cannot place is offered to the grounded "ask a question" screen. */
 import { DISTRICTS } from '../data/areas';
 import type { FaqItem } from '../data/faq';
+import { findPlace } from './rules/places';
 import { withUrdu } from './rules/roman';
 
 export interface Destination { id: string; emoji: string; title_ur: string; to: string; keys: string[] }
@@ -92,6 +93,10 @@ export function searchApp(query: string, faq: FaqItem[], opts: { hasPathway?: bo
     if (q.includes(norm(dist.ur)) || q.includes(dist.key)) {
       hits.push({ kind: 'go', id: `d-${dist.key}`, emoji: '📍', title_ur: `${dist.ur} کے مراکز`, to: `/centres?d=${dist.key}`, score: 4 });
     }
+  }
+  const place = findPlace(query);
+  if (place.area_text && !hits.some((h) => h.id === `d-${place.district}`)) {
+    hits.push({ kind: 'go', id: `d-${place.district}`, emoji: '📍', title_ur: `${place.area_text} کے قریب مراکز`, to: `/centres?d=${place.district}`, score: 4 });
   }
   for (const f of faq) {
     const s = scoreFaq(q, qWords, f);
